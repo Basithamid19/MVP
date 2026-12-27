@@ -2,12 +2,27 @@ import { redirect } from 'next/navigation';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { withPublicImages } from '@/lib/safe-image';
+import { isColumnError } from '@/lib/prisma-errors';
 import DashboardClient from './DashboardClient';
 
 // Logged-in, per-user page — can't edge-cache. But we can still server-render
 // the initial data so the HTML streams with the dashboard content in place,
 // skipping the client-side useEffect fetch on first paint.
 export const dynamic = 'force-dynamic';
+
+const SAFE_USER = { select: { id: true, name: true, image: true } } as const;
+const BOOKING_BASE = {
+  id: true, status: true, scheduledAt: true, totalAmount: true, createdAt: true,
+  provider: { select: { id: true, user: SAFE_USER } },
+  review: { select: { id: true, rating: true } },
+  payment: { select: { status: true, amount: true } },
+} as const;
+const BOOKING_FULL = { ...BOOKING_BASE, completionRequestedAt: true } as const;
+
+function isMissingColumn(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return isColumnError(err) || msg.includes('column') || msg.includes('P2022');
+}
 
 async function getInitialData(userId: string) {
   try {
@@ -20,11 +35,15 @@ async function getInitialData(userId: string) {
         include: { category: true, quotes: true },
         orderBy: { createdAt: 'desc' },
       }),
-      prisma.booking.findMany({
-        where: { customer: { userId } },
-        include: { provider: { include: { user: { select: { id: true, name: true, image: true } } } }, review: true },
-        orderBy: { scheduledAt: 'desc' },
-      }),
+      // Explicit select with the CLAUDE.md P2022 fallback — an implicit
+      // full-row read would also ask for the 20261227 lifecycle columns.
+      prisma.booking
+        .findMany({ where: { customer: { userId } }, select: BOOKING_FULL, orderBy: { scheduledAt: 'desc' } })
+        .catch((err: unknown) => {
+          if (!isMissingColumn(err)) throw err;
+          console.warn('[dashboard] lifecycle columns missing — retrying with the pre-20261227 select');
+          return prisma.booking.findMany({ where: { customer: { userId } }, select: BOOKING_BASE, orderBy: { scheduledAt: 'desc' } });
+        }),
     ]);
 
     return {

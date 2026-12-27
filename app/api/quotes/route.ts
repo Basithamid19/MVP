@@ -4,7 +4,8 @@ import { auth } from '@/lib/auth';
 import { createNotification } from '@/lib/notifications';
 import { checkAvailability } from '@/lib/availability';
 import { buildVilniusScheduledAt } from '@/lib/time';
-import { DEPOSIT_RATE, PLATFORM_FEE_RATE } from '@/lib/fees';
+import { CUSTOMER_FEE_RATE, HOLD_RATE, customerTotal, holdAmount } from '@/lib/fees';
+import { pendingPaymentTerms, providerPaymentReadiness } from '@/lib/booking-lifecycle';
 import { redactPII } from '@/lib/pii-filter';
 import { isColumnError } from '@/lib/prisma-errors';
 import {
@@ -57,7 +58,7 @@ const OFFER_PLAIN: Record<OfferAction, string> = {
 
 const SYSTEM_PLAIN: Record<string, string> = {
   booking_created:     'Booking created',
-  deposit_paid:        'Deposit paid — messaging unlocked',
+  deposit_paid:        'Booking secured — messaging unlocked',
   quote_auto_declined: 'Quote declined — another pro was booked',
 };
 
@@ -247,6 +248,29 @@ async function handlePost(request: Request) {
     return NextResponse.json({ error: 'Provider profile not found' }, { status: 404 });
   }
 
+  // Payment readiness gate: a quote is an offer the customer can accept and
+  // pay for immediately. An unverified provider, or one without a working
+  // Stripe payout account, used to be able to quote — and every acceptance
+  // then dead-ended at checkout ('Provider has not set up payouts yet').
+  if (!provider.isVerified) {
+    return NextResponse.json(
+      {
+        error: 'Your account needs to be verified before you can send quotes. Upload your documents on the Verification page; you can quote as soon as they are approved.',
+        code: 'PROVIDER_NOT_VERIFIED',
+      },
+      { status: 403 },
+    );
+  }
+  if (!provider.stripeOnboarded || !provider.stripeAccountId) {
+    return NextResponse.json(
+      {
+        error: 'Set up payouts with Stripe before sending quotes, so customers can book and pay you. Go to Earnings → Set up payouts.',
+        code: 'PROVIDER_PAYOUTS_NOT_READY',
+      },
+      { status: 403 },
+    );
+  }
+
   // targetProviderId is a new column (20260706) — fall back to a select
   // without it on un-migrated DBs.
   const serviceRequest: any = await prisma.serviceRequest.findUnique({
@@ -415,6 +439,25 @@ async function handlePost(request: Request) {
 // Backward compatible: the live UI still sends { quoteId, status: 'ACCEPTED' |
 // 'DECLINED' }, which maps onto accept/decline. Response is unchanged for
 // those callers (quote fields + bookingId on accept), plus threadId.
+/**
+ * Quote fields for the PATCH response (unchanged shape). Explicit select — an
+ * implicit full row would ask for currentPrice/turn and fail on a DB that
+ * hasn't run 20260710. Never fails the request: falls back to known values.
+ */
+async function readQuoteForResponse(quoteId: string, quote: any, status: string): Promise<any> {
+  return prisma.quote.findUnique({
+    where: { id: quoteId },
+    select: { id: true, status: true, price: true, currentPrice: true, turn: true, requestId: true, providerId: true },
+  }).catch(async (err: unknown) => {
+    if (!looksLikeMissingColumn(err)) throw err;
+    return prisma.quote.findUnique({
+      where: { id: quoteId },
+      select: { id: true, status: true, price: true, requestId: true, providerId: true },
+    });
+  }).catch(() => null)
+    .then(q => q ?? { id: quoteId, status, price: quote.price, requestId: quote.requestId, providerId: quote.providerId });
+}
+
 async function handlePatch(request: Request) {
   const session = await auth();
   if (!session || !session.user) {
@@ -594,7 +637,6 @@ async function handlePatch(request: Request) {
   // -------------------------------------------------------------------------
   // ACCEPT / DECLINE
   // -------------------------------------------------------------------------
-  const nextStatus = action === 'accept' ? 'ACCEPTED' : 'DECLINED';
 
   // Expired quotes can't be accepted (the provider set a validity window).
   // Only enforced for a customer accept: expiresAt bounds the PROVIDER's offer.
@@ -644,24 +686,31 @@ async function handlePatch(request: Request) {
     if (avail.ok === false) {
       return NextResponse.json({ error: avail.reason, errorCode: avail.code }, { status: 409 });
     }
+
+    // Re-check payment readiness at accept time: verification or the Stripe
+    // account may have lapsed since the quote was sent. Refuse BEFORE any
+    // state changes so no booking is created that can't be secured.
+    const ready = await providerPaymentReadiness(quote.providerId);
+    if (ready.ok === false) {
+      const error = callerSide === 'provider'
+        ? (ready.code === 'PROVIDER_NOT_VERIFIED'
+            ? 'Your account needs to be verified before you can accept bookings.'
+            : 'Set up payouts with Stripe (Earnings → Set up payouts) before accepting bookings.')
+        : `${ready.reason} The booking can't be made right now — try again later or choose another pro.`;
+      return NextResponse.json({ error, code: ready.code }, { status: 409 });
+    }
   }
 
-  // Explicit select: an implicit full-row return would ask for currentPrice/
-  // turn and fail on a DB that hasn't run 20260710.
-  const updatedQuote: any = await prisma.quote.update({
-    where: { id: quoteId },
-    data: { status: nextStatus },
-    select: { id: true, status: true, price: true, currentPrice: true, turn: true, requestId: true, providerId: true },
-  }).catch(async (err: unknown) => {
-    if (!looksLikeMissingColumn(err)) throw err;
-    return prisma.quote.update({
-      where: { id: quoteId },
-      data: { status: nextStatus },
-      select: { id: true, status: true, price: true, requestId: true, providerId: true },
-    });
-  });
-
+  // ---- Decline: one conditional claim -----------------------------------------
   if (action === 'decline') {
+    const declined = await prisma.quote.updateMany({
+      where: { id: quoteId, status: 'PENDING' },
+      data: { status: 'DECLINED' },
+    });
+    if (declined.count === 0) {
+      return NextResponse.json({ error: 'This offer was already answered. Refresh to see the latest.' }, { status: 409 });
+    }
+    const updatedQuote = await readQuoteForResponse(quoteId, quote, 'DECLINED');
     await writeOfferMessage(
       threadId,
       callerId,
@@ -687,26 +736,85 @@ async function handlePatch(request: Request) {
     return NextResponse.json({ ...updatedQuote, threadId });
   }
 
-  // ---- accept: request → ACCEPTED, siblings auto-declined, Booking+Payment --
-  await prisma.serviceRequest.update({
-    where: { id: quote.requestId },
-    data: { status: 'ACCEPTED' },
+  // ---- Accept: ONE transaction --------------------------------------------------
+  // No Stripe call happens here, so every write commits together or not at
+  // all (a crash mid-way can't leave an ACCEPTED request without a booking):
+  //   1. request  non-ACCEPTED → ACCEPTED  (one accepted quote per request, even
+  //      when two different quotes are accepted at the same instant)
+  //   2. quote    PENDING → ACCEPTED       (double click / both sides)
+  //   3. booking  create (quoteId @unique) + PENDING payment (lib/fees terms)
+  //   4. sibling PENDING quotes → DECLINED
+  // Conditional updates with row-count checks; a lost claim throws to roll
+  // back and maps to a clean 409. Migration safety: a statement failing inside
+  // a Postgres transaction aborts it, so the column fallback is a second,
+  // whole transaction with the init-era columns only.
+  const depositAmount = holdAmount(effectivePrice);
+  const terms = pendingPaymentTerms(effectivePrice);
+  class AcceptConflict extends Error {}
+  const acceptTx = (withNewColumns: boolean) => prisma.$transaction(async tx => {
+    const req = await tx.serviceRequest.updateMany({
+      where: { id: quote.requestId, status: { not: 'ACCEPTED' } },
+      data: { status: 'ACCEPTED' },
+    });
+    if (req.count !== 1) throw new AcceptConflict('This request already has an accepted quote.');
+    const q = await tx.quote.updateMany({ where: { id: quoteId, status: 'PENDING' }, data: { status: 'ACCEPTED' } });
+    if (q.count !== 1) throw new AcceptConflict('This offer was already answered. Refresh to see the latest.');
+    const created = await tx.booking.create({
+      data: {
+        customerId: quote.request.customerId,
+        providerId: quote.providerId,
+        quoteId: quote.id,
+        scheduledAt,
+        totalAmount: effectivePrice,
+        ...(withNewColumns ? { depositAmount } : {}),
+        status: 'SCHEDULED',
+      },
+      select: { id: true, totalAmount: true },
+    });
+    await tx.payment.create({
+      data: withNewColumns
+        ? { bookingId: created.id, ...terms }
+        : { bookingId: created.id, amount: terms.amount, status: terms.status },
+      select: { id: true },
+    });
+    const siblings = await tx.quote.findMany({
+      where: { requestId: quote.requestId, status: 'PENDING', id: { not: quote.id } },
+      select: { id: true, provider: { select: { userId: true } } },
+    });
+    await tx.quote.updateMany({
+      where: { requestId: quote.requestId, status: 'PENDING', id: { not: quote.id } },
+      data: { status: 'DECLINED' },
+    });
+    return { booking: created, siblings };
   });
 
-  // Auto-decline the other still-PENDING quotes on this request so the
-  // customer's inbox reflects that the job is now committed — and tell the
-  // losing providers, who previously saw their quote flip to declined with
-  // no signal at all.
-  const siblingQuotes = await prisma.quote.findMany({
-    where: { requestId: quote.requestId, status: 'PENDING', id: { not: quote.id } },
-    select: { id: true, provider: { select: { userId: true } } },
-  }).catch(() => [] as { id: string; provider: { userId: string } | null }[]);
+  let booking: { id: string; totalAmount: number };
+  let siblingQuotes: { id: string; provider: { userId: string } | null }[];
+  try {
+    let res;
+    try {
+      res = await acceptTx(true);
+    } catch (err: unknown) {
+      if (err instanceof AcceptConflict || (err as any)?.code === 'P2002' || !looksLikeMissingColumn(err)) throw err;
+      console.warn('[quotes PATCH] newer booking/payment columns missing, accepting with init-era columns');
+      res = await acceptTx(false);
+    }
+    booking = res.booking;
+    siblingQuotes = res.siblings;
+  } catch (err: unknown) {
+    if (err instanceof AcceptConflict) return NextResponse.json({ error: err.message }, { status: 409 });
+    if ((err as any)?.code === 'P2002') {
+      return NextResponse.json({ error: 'This request already has a booking.' }, { status: 409 });
+    }
+    console.error('[quotes PATCH] accept transaction failed (rolled back):', err);
+    return NextResponse.json(
+      { error: 'We could not create the booking. Nothing was changed — please try again.' },
+      { status: 500 },
+    );
+  }
+  const updatedQuote = await readQuoteForResponse(quoteId, quote, 'ACCEPTED');
 
-  await prisma.quote.updateMany({
-    where: { requestId: quote.requestId, status: 'PENDING', id: { not: quote.id } },
-    data: { status: 'DECLINED' },
-  }).catch(() => {});
-
+  // Tell the losing providers (their quotes were declined in the transaction).
   for (const sibling of siblingQuotes) {
     if (sibling.provider?.userId) {
       createNotification({
@@ -723,62 +831,7 @@ async function handlePatch(request: Request) {
     }
   }
 
-  const depositAmount = effectivePrice * DEPOSIT_RATE;
-
-  // Try with depositAmount (new column); fall back to without if migration not applied
-  const booking = await prisma.booking.create({
-    data: {
-      customerId: quote.request.customerId,
-      providerId: quote.providerId,
-      quoteId: quote.id,
-      scheduledAt,
-      totalAmount: effectivePrice,
-      depositAmount,
-      status: 'SCHEDULED',
-    },
-    select: { id: true, totalAmount: true },
-  }).catch(async (err: unknown) => {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (msg.includes('depositAmount') || msg.includes('column') || msg.includes('P2022')) {
-      console.warn('[quotes PATCH] depositAmount column missing, creating booking without it');
-      return prisma.booking.create({
-        data: {
-          customerId: quote.request.customerId,
-          providerId: quote.providerId,
-          quoteId: quote.id,
-          scheduledAt,
-          totalAmount: effectivePrice,
-          status: 'SCHEDULED',
-        },
-        select: { id: true, totalAmount: true },
-      });
-    }
-    throw err;
-  });
-
-  // Create pending payment record — customer must pay deposit to confirm
-  // Non-fatal if new payment columns (depositAmount, platformFee) don't exist yet
-  await prisma.payment.create({
-    data: {
-      bookingId: booking.id,
-      amount: effectivePrice,
-      depositAmount,
-      platformFee: effectivePrice * PLATFORM_FEE_RATE,
-      status: 'PENDING',
-    },
-    select: { id: true },
-  }).catch(async (err: unknown) => {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (msg.includes('depositAmount') || msg.includes('platformFee') || msg.includes('column') || msg.includes('P2022')) {
-      console.warn('[quotes PATCH] new payment columns missing, creating payment without them');
-      await prisma.payment.create({
-        data: { bookingId: booking.id, amount: effectivePrice, status: 'PENDING' },
-        select: { id: true },
-      }).catch(() => {});
-    }
-  });
-
-  // Lock the chat thread until deposit is paid
+  // Lock the chat thread until the booking is secured (card hold placed)
   await prisma.chatThread.updateMany({
     where: { requestId: quote.requestId },
     data: { isLocked: true },
@@ -811,14 +864,14 @@ async function handlePatch(request: Request) {
       type: 'booking',
       title: callerSide === 'provider' ? 'Deal agreed!' : 'Quote accepted!',
       body: callerSide === 'provider'
-        ? `You accepted ${customerUser?.name ?? 'the customer'}'s €${effectivePrice.toFixed(0)} offer. Waiting for deposit.`
-        : `${customerUser?.name ?? 'A customer'} accepted your quote for €${effectivePrice.toFixed(0)}. Waiting for deposit.`,
+        ? `You accepted ${customerUser?.name ?? 'the customer'}'s €${effectivePrice.toFixed(0)} offer. Waiting for the customer to secure the booking.`
+        : `${customerUser?.name ?? 'A customer'} accepted your quote for €${effectivePrice.toFixed(0)}. Waiting for the customer to secure the booking.`,
       href: `/provider/jobs/${booking.id}`,
     });
   }
 
-  // Notify customer to pay deposit — also unconditional, so a provider-side
-  // accept still tells the customer that money is now due.
+  // Tell the customer to secure the booking — also unconditional, so a
+  // provider-side accept still tells the customer that action is needed.
   const acceptCustomerProfile = await prisma.customerProfile.findUnique({
     where: { id: quote.request.customerId },
     select: { userId: true },
@@ -827,8 +880,8 @@ async function handlePatch(request: Request) {
     createNotification({
       userId: acceptCustomerProfile.userId,
       type: 'payment',
-      title: 'Pay deposit to confirm booking',
-      body: `Pay the €${depositAmount.toFixed(2)} deposit (20%) to confirm your booking.`,
+      title: 'Secure your booking',
+      body: `We place a temporary hold of €${depositAmount.toFixed(2)} (${Math.round(HOLD_RATE * 100)}% of the price) on your card to secure the booking. You're charged the full amount (€${customerTotal(effectivePrice).toFixed(2)}: price + ${Math.round(CUSTOMER_FEE_RATE * 100)}% service fee) only after the job is confirmed complete.`,
       href: `/bookings/${booking.id}`,
     });
   }

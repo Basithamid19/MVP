@@ -20,6 +20,29 @@ export function isColumnError(e: unknown): boolean {
     m.includes('currentPrice') ||
     m.includes('.turn') || // matches "Quote.turn"; a bare 'turn' would hit "returned"
     m.includes('payload') ||
+    // 20261227 payments lifecycle columns + tables. P2021 = table missing.
+    m.includes('P2021') ||
+    m.includes('stripeCustomerId') ||
+    m.includes('canceledBy') ||
+    m.includes('completionRequestedAt') ||
+    m.includes('completionPhotos') ||
+    m.includes('completedAt') ||
+    m.includes('proposedAmount') ||
+    m.includes('proposedReason') ||
+    m.includes('autoConfirmed') ||
+    m.includes('stripePaymentMethodId') ||
+    m.includes('holdAuthorizedAt') ||
+    m.includes('holdExpiredAt') ||
+    m.includes('refundedAmount') ||
+    m.includes('failureReason') ||
+    // 20261227010000 payments hardening columns.
+    m.includes('processedAt') ||
+    m.includes('resolvingAt') ||
+    m.includes('paymentFailedAt') ||
+    m.includes('paymentRemindersSent') ||
+    m.includes('lastPaymentReminderAt') ||
+    m.includes('paymentEscalatedAt') ||
+    m.includes('reconciledAt') ||
     m.includes('does not exist in the current database')
   );
 }

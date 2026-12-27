@@ -1,16 +1,19 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
-  LifeBuoy, Upload, X, CheckCircle2, Check, Loader2,
-  Star, DollarSign, MessageSquare, AlertTriangle, FileText, ArrowLeft,
+  LifeBuoy, CheckCircle2, Check,
+  Star, DollarSign, MessageSquare, AlertTriangle, ArrowLeft, Scale,
 } from 'lucide-react';
-import { useTranslation, type Dictionary } from '@/lib/i18n';
+import { useTranslation, useLocale, type Dictionary } from '@/lib/i18n';
+import { serverError } from '@/lib/i18n/server-message';
 import {
   Button, buttonVariants, Card, Input, PageHeader, SectionHeader,
-  Textarea, useToast,
+  Select, Textarea, useToast,
 } from '@/components/ui';
+import { UploadList, uploadedUrls, isUploading, type UploadItem } from '@/components/shared/upload-list';
+import { formatVilnius } from '@/lib/time';
 import { cn } from '@/lib/utils';
 
 type TicketType = 'dispute_review' | 'refund_request' | 'general' | 'no_show' | 'payment';
@@ -37,86 +40,72 @@ function typeCopy(id: TicketType, t: Dictionary): { label: string; desc: string 
   }
 }
 
-type EvidenceItem = {
-  uid: number;
-  file: File;
-  preview: string;
-  name: string;
-  status: 'uploading' | 'done' | 'error';
-  url?: string;
-};
-
 export default function DisputesPage() {
   const t = useTranslation();
+  const { locale } = useLocale();
   const { toast } = useToast();
   const [ticketType, setTicketType] = useState<TicketType | null>(null);
   const [subject, setSubject] = useState('');
   const [subjectTouched, setSubjectTouched] = useState(false);
   const [description, setDescription] = useState('');
-  const [bookingRef, setBookingRef] = useState('');
-  const [evidence, setEvidence] = useState<EvidenceItem[]>([]);
-  const [uploadingEvidence, setUploadingEvidence] = useState(false);
+  const [bookings, setBookings] = useState<any[]>([]);
+  const [bookingId, setBookingId] = useState('');
+  const [evidence, setEvidence] = useState<UploadItem[]>([]);
   const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState<'ticket' | 'dispute' | null>(null);
   const [ticketId, setTicketId] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const uidRef = useRef(0);
 
-  const handleEvidenceSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    if (!files.length) return;
-    setUploadingEvidence(true);
-    for (const file of files) {
-      const uid = ++uidRef.current;
-      const preview = URL.createObjectURL(file);
-      setEvidence(prev => [...prev, { uid, file, preview, name: file.name, status: 'uploading' }]);
-      try {
-        const fd = new FormData();
-        fd.append('file', file);
-        const res = await fetch('/api/uploads', { method: 'POST', body: fd });
-        const data = await res.json().catch(() => ({} as any));
-        if (!res.ok || !data?.url) throw new Error(data?.error ?? 'upload failed');
-        // Keep the returned URL on the item — previously the response was
-        // discarded, so a failed upload still rendered a confident thumbnail.
-        setEvidence(prev => prev.map(x => x.uid === uid ? { ...x, status: 'done', url: data.url } : x));
-      } catch {
-        URL.revokeObjectURL(preview);
-        setEvidence(prev => prev.filter(x => x.uid !== uid));
-        toast.error(`${file.name} — ${t.disputesPage.uploadFailed}`);
-      }
-    }
-    setUploadingEvidence(false);
-    if (fileRef.current) fileRef.current.value = '';
-  };
+  // The pro's own bookings, so a dispute can be attached to a real booking
+  // (POST /api/disputes) instead of a free-text reference in a ticket.
+  useEffect(() => {
+    fetch('/api/bookings')
+      .then(async r => (r.ok ? r.json() : []))
+      .then(d => setBookings(Array.isArray(d) ? d : []))
+      .catch(() => setBookings([]));
+  }, []);
 
-  const removeEvidence = (uid: number) => {
-    setEvidence(prev => {
-      const hit = prev.find(x => x.uid === uid);
-      if (hit) URL.revokeObjectURL(hit.preview);
-      return prev.filter(x => x.uid !== uid);
-    });
-  };
+  const bookingLabel = (b: any) => [
+    b.quote?.request?.category?.name ?? t.requestsList.serviceFallback,
+    formatVilnius(b.scheduledAt, { day: 'numeric', month: 'short', year: 'numeric' }, locale === 'lt' ? 'lt-LT' : 'en-GB'),
+    b.customer?.user?.name,
+  ].filter(Boolean).join(' · ');
 
   const handleSubmit = async () => {
     if (!ticketType || !subject.trim() || !description.trim()) return;
+    if (isUploading(evidence)) { toast.info(t.lifecycle.uploadWait); return; }
     setSubmitting(true);
     try {
       const typeLabel = TICKET_TYPES.find(x => x.id === ticketType)?.label ?? 'Support';
-      const res = await fetch('/api/tickets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subject: `[${typeLabel}] ${subject.trim()}`,
-          description: `${description.trim()}${bookingRef.trim() ? `\n\nBooking ref: ${bookingRef.trim()}` : ''}`,
-        }),
-      });
+      const evidenceUrls = uploadedUrls(evidence);
+      // A selected booking opens a formal dispute (pauses auto-confirmation,
+      // resolvable with a refund); otherwise this is a support ticket.
+      const res = bookingId
+        ? await fetch('/api/disputes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              bookingId,
+              reason: `[${typeLabel}] ${subject.trim()}`.slice(0, 120),
+              description: description.trim(),
+              evidenceUrls,
+            }),
+          })
+        : await fetch('/api/tickets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              subject: `[${typeLabel}] ${subject.trim()}`,
+              description: description.trim(),
+              evidenceUrls,
+            }),
+          });
+      const d = await res.json().catch(() => ({} as any));
       if (res.ok) {
-        const d = await res.json().catch(() => ({} as any));
-        setTicketId(d.id ?? null);
-        setSubmitted(true);
+        setTicketId(bookingId ? (d.disputeId ?? null) : (d.id ?? null));
+        setSubmitted(bookingId ? 'dispute' : 'ticket');
       } else {
-        const d = await res.json().catch(() => ({} as any));
-        toast.error(d.error ?? t.disputesPage.submitFailed);
+        // POST /api/disputes answers { error, code } (TOO_LATE, NOT_DISPUTABLE, …).
+        toast.error(serverError(t, d, t.disputesPage.submitFailed));
       }
     } catch {
       toast.error(t.common.networkError);
@@ -132,7 +121,7 @@ export default function DisputesPage() {
           <CheckCircle2 className="w-10 h-10 text-trust" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink mb-3">
-          {t.disputesPage.successTitle}
+          {submitted === 'dispute' ? t.disputesPage.disputeSuccessTitle : t.disputesPage.successTitle}
         </h1>
         {ticketId && (
           <p className="text-ink-dim mb-2">
@@ -140,11 +129,15 @@ export default function DisputesPage() {
             <span className="font-bold text-ink">AL-{ticketId.slice(0, 8).toUpperCase()}</span>
           </p>
         )}
-        <p className="text-ink-dim mb-8 max-w-sm mx-auto leading-relaxed">
-          {t.disputesPage.successDescPrefix}{' '}
-          <strong className="text-ink">{t.disputesPage.successDescHours}</strong>{' '}
-          {t.disputesPage.successDescSuffix}
-        </p>
+        {submitted === 'dispute' ? (
+          <p className="text-ink-dim mb-8 max-w-sm mx-auto leading-relaxed">{t.disputesPage.disputeSuccessDesc}</p>
+        ) : (
+          <p className="text-ink-dim mb-8 max-w-sm mx-auto leading-relaxed">
+            {t.disputesPage.successDescPrefix}{' '}
+            <strong className="text-ink">{t.disputesPage.successDescHours}</strong>{' '}
+            {t.disputesPage.successDescSuffix}
+          </p>
+        )}
         <Link href="/provider/dashboard" className={buttonVariants({ variant: 'primary', size: 'lg' })}>
           {t.common.backToDashboard}
         </Link>
@@ -237,14 +230,17 @@ export default function DisputesPage() {
                   placeholder={t.disputesPage.subjectPlaceholder}
                 />
 
-                <Input
-                  label={t.disputesPage.bookingRefLabel}
-                  labelNote={t.common.optional}
-                  type="text"
-                  value={bookingRef}
-                  onChange={e => setBookingRef(e.target.value)}
-                  placeholder={t.disputesPage.bookingRefPlaceholder}
-                />
+                <Select
+                  label={t.disputesPage.bookingLabel}
+                  value={bookingId}
+                  onChange={e => setBookingId(e.target.value)}
+                  hint={t.disputesPage.bookingHint}
+                >
+                  <option value="">{t.disputesPage.bookingNone}</option>
+                  {bookings.map(b => (
+                    <option key={b.id} value={b.id}>{bookingLabel(b)}</option>
+                  ))}
+                </Select>
 
                 <Textarea
                   label={`${t.disputesPage.descriptionLabel} *`}
@@ -260,63 +256,7 @@ export default function DisputesPage() {
             {/* ── Evidence ── */}
             <Card padding="lg">
               <SectionHeader title={t.disputesPage.evidenceTitle} />
-              <input
-                ref={fileRef}
-                type="file"
-                accept="image/*,.pdf"
-                multiple
-                className="hidden"
-                onChange={handleEvidenceSelect}
-              />
-              <div className="flex flex-wrap gap-3">
-                {evidence.map(f => (
-                  <div key={f.uid} className="relative">
-                    {f.file.type.startsWith('image/') ? (
-                      <div className="w-20 h-20 rounded-input overflow-hidden border border-border relative">
-                        <img src={f.preview} alt={f.name} className="w-full h-full object-cover" />
-                        {f.status === 'uploading' && (
-                          <div className="absolute inset-0 bg-ink/40 flex items-center justify-center">
-                            <Loader2 className="w-4 h-4 animate-spin text-white" />
-                          </div>
-                        )}
-                        <button
-                          type="button"
-                          aria-label={`${t.disputesPage.evidenceRemove}: ${f.name}`}
-                          onClick={() => removeEvidence(f.uid)}
-                          className="absolute top-1 right-1 w-5 h-5 bg-ink/60 rounded-full flex items-center justify-center hover:bg-ink transition-colors"
-                        >
-                          <X className="w-3 h-3 text-white" />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2 px-3 py-2 bg-surface-alt rounded-input border border-border">
-                        {f.status === 'uploading'
-                          ? <Loader2 className="w-4 h-4 text-ink-dim shrink-0 animate-spin" />
-                          : <FileText className="w-4 h-4 text-ink-dim shrink-0" />}
-                        <span className="text-xs font-medium text-ink-sub max-w-[80px] truncate">{f.name}</span>
-                        <button
-                          type="button"
-                          aria-label={`${t.disputesPage.evidenceRemove}: ${f.name}`}
-                          onClick={() => removeEvidence(f.uid)}
-                          className="text-ink-dim hover:text-danger transition-colors"
-                        >
-                          <X className="w-3 h-3" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => fileRef.current?.click()}
-                  disabled={uploadingEvidence}
-                  className="w-20 h-20 rounded-input border border-dashed border-border flex flex-col items-center justify-center gap-1 text-ink-dim hover:border-brand hover:text-brand disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  {uploadingEvidence
-                    ? <Loader2 className="w-4 h-4 animate-spin" />
-                    : <><Upload className="w-4 h-4" /><span className="text-3xs font-bold">{t.disputesPage.evidenceUpload}</span></>}
-                </button>
-              </div>
+              <UploadList items={evidence} setItems={setEvidence} hideHint />
               <p className="text-xs text-ink-dim mt-3 leading-relaxed">{t.disputesPage.evidenceHint}</p>
             </Card>
 
@@ -324,10 +264,12 @@ export default function DisputesPage() {
               size="lg"
               className="w-full"
               loading={submitting}
-              disabled={!subject.trim() || !description.trim()}
+              disabled={!subject.trim() || !description.trim() || isUploading(evidence)}
               onClick={handleSubmit}
             >
-              <LifeBuoy className="w-4 h-4" /> {t.disputesPage.submit}
+              {bookingId
+                ? <><Scale className="w-4 h-4" /> {t.disputesPage.submitDispute}</>
+                : <><LifeBuoy className="w-4 h-4" /> {t.disputesPage.submit}</>}
             </Button>
           </>
         )}

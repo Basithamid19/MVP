@@ -1,10 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 import {
-  Avatar, Button, DataTable, EmptyState, Input, Modal, ModalFooter,
-  PageHeader, StatusBadge,
+  Avatar, DataTable, EmptyState, PageHeader, StatusBadge,
 } from '@/components/ui';
 import type { Column, BadgeVariant } from '@/components/ui';
 import { useAdminList } from '../components/use-admin-data';
@@ -27,14 +26,12 @@ const FILTERS = [
 export function CRMModule() {
   const { rows: users, loading } = useAdminList<any>('users');
   const [roleFilter, setRoleFilter] = useState('ALL');
-  const [creditUser, setCreditUser] = useState<any>(null);
-  const [creditNote, setCreditNote] = useState('');
 
   const filtered = roleFilter === 'ALL' ? users : users.filter(u => u.role === roleFilter);
 
-  // Credit issuing has no endpoint yet — the panel closes without a request,
-  // exactly as before. Do not wire this to /api/admin until the action exists.
-  const closeCredit = () => { setCreditUser(null); setCreditNote(''); };
+  // The "Issue credit" action was removed: there is no credits ledger, so the
+  // dialog only pretended to do something. Re-add it together with a real
+  // endpoint + balance model if marketplace credit is ever built.
 
   const providerMeta = (u: any) =>
     u.providerProfile
@@ -81,12 +78,6 @@ export function CRMModule() {
     },
   ];
 
-  const actions = (u: any) => (
-    <Button size="xs" variant="secondary" onClick={() => { setCreditUser(u); setCreditNote(''); }}>
-      <Plus className="w-3 h-3" /> Credit
-    </Button>
-  );
-
   const mobileCard = (u: any) => (
     <MobileRowCard>
       <div className="flex items-center gap-3 mb-2">
@@ -104,14 +95,13 @@ export function CRMModule() {
           <span className="tabular-nums">Joined {shortDateYear(u.createdAt)}</span>
           {providerMeta(u) && <span className="truncate">{providerMeta(u)}</span>}
         </div>
-        {actions(u)}
       </div>
     </MobileRowCard>
   );
 
   return (
     <div>
-      <PageHeader title="CRM / Referrals" description="User operations, credits, and activity tracking." />
+      <PageHeader title="Users" description="Registered accounts and provider activity." />
 
       <FilterBar
         options={FILTERS}
@@ -125,7 +115,6 @@ export function CRMModule() {
         rowKey={u => u.id}
         columns={columns}
         loading={loading}
-        rowActions={actions}
         mobileCard={mobileCard}
         empty={
           <EmptyState
@@ -136,28 +125,6 @@ export function CRMModule() {
           />
         }
       />
-
-      <Modal
-        open={!!creditUser}
-        onClose={closeCredit}
-        title="Issue credit"
-        description={creditUser ? `Marketplace credit for ${creditUser.name}` : undefined}
-        size="sm"
-        footer={
-          <ModalFooter>
-            <Button variant="ghost" onClick={closeCredit}>Cancel</Button>
-            <Button onClick={closeCredit}>Confirm</Button>
-          </ModalFooter>
-        }
-      >
-        <Input
-          label="Description"
-          value={creditNote}
-          onChange={e => setCreditNote(e.target.value)}
-          placeholder="Credit description…"
-          autoFocus
-        />
-      </Modal>
     </div>
   );
 }

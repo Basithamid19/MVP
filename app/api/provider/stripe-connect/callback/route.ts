@@ -17,18 +17,37 @@ export async function GET(request: Request) {
   }
 
   const userId = (session.user as any).id;
-  const provider = await prisma.providerProfile.findUnique({ where: { userId } });
+  const provider = await prisma.providerProfile.findUnique({
+    where: { userId },
+    select: { stripeAccountId: true, stripeOnboarded: true },
+  });
 
+  // stripeOnboarded gates quoting, quote acceptance and checkout, so it must
+  // mean "this account can actually take destination charges AND be paid out":
+  // charges_enabled && payouts_enabled. The previous check (details submitted,
+  // nothing currently due) could be true while Stripe still had the account
+  // under review, which left bookings stuck at checkout. The flag is written
+  // both ways so an account Stripe later restricts stops taking new bookings.
+  let status = 'pending';
   if (provider?.stripeAccountId) {
-    const account = await stripe.accounts.retrieve(provider.stripeAccountId);
-    const onboarded = account.details_submitted && !account.requirements?.currently_due?.length;
-    if (onboarded) {
-      await prisma.providerProfile.update({
-        where: { userId },
-        data: { stripeOnboarded: true },
-      });
+    try {
+      const account = await stripe.accounts.retrieve(provider.stripeAccountId);
+      const ready = !!account.charges_enabled && !!account.payouts_enabled;
+      status = ready ? 'ready' : 'pending';
+      if (ready !== provider.stripeOnboarded) {
+        await prisma.providerProfile.update({
+          where: { userId },
+          data: { stripeOnboarded: ready },
+          select: { id: true },
+        });
+      }
+    } catch (err) {
+      console.error('[stripe-connect/callback] account check failed:', err);
+      status = 'error';
     }
   }
 
-  return NextResponse.redirect(new URL('/provider/earnings', base));
+  const url = new URL('/provider/earnings', base);
+  url.searchParams.set('stripe', status);
+  return NextResponse.redirect(url);
 }

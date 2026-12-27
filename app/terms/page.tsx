@@ -3,8 +3,10 @@ import SiteFooter from '@/components/SiteFooter';
 import { LegalDoc } from '@/components/marketing';
 import type { LegalSection } from '@/components/marketing';
 
-/* Copy below is verbatim from the previous `whitespace-pre-line` blobs — only
- * the structure changed (paragraph breaks → `p`, "• " runs → `ul`). */
+/* Payment, cancellation and dispute wording must match the payments spec
+ * (hold at booking → full charge after confirmed completion). Do not add
+ * promises (satisfaction pledges, cover schemes, vetting we don't perform,
+ * refund windows) that no product mechanism backs. */
 const SECTIONS: LegalSection[] = [
   {
     id: 'acceptance',
@@ -19,7 +21,7 @@ const SECTIONS: LegalSection[] = [
     title: '2. Platform Services',
     blocks: [
       { type: 'p', text: 'Aladdin is a marketplace that connects customers with independent service providers. We do not ourselves provide home services. Providers are independent contractors and not employees, agents, or representatives of Aladdin.' },
-      { type: 'p', text: 'Aladdin is not responsible for the quality, safety, or legality of the services offered by Providers, or for the accuracy of Provider listings. We facilitate bookings and payments, provide dispute resolution support, and operate the customer guarantee programme.' },
+      { type: 'p', text: 'Aladdin acts as an intermediary: the Provider, not Aladdin, provides the service and is responsible for its quality, safety and legality, and for the accuracy of their listing. We facilitate bookings and payments and review disputes between customers and Providers.' },
     ],
   },
   {
@@ -44,17 +46,34 @@ const SECTIONS: LegalSection[] = [
     title: '4. Bookings & Payments',
     blocks: [
       { type: 'p', text: 'When you book a service through Aladdin, you enter into a contract directly with the Provider. Aladdin facilitates the booking and payment process.' },
-      { type: 'p', text: 'Payment is processed securely via our payment provider. Funds are held until the job is marked complete, at which point the Provider is paid minus our platform fee. All prices displayed include VAT where applicable.' },
-      { type: 'p', text: 'Cancellations made more than 24 hours before the scheduled appointment are free of charge. Cancellations within 24 hours may be subject to a cancellation fee at the Provider\'s discretion.' },
+      { type: 'p', text: 'Prices: each quote shows the Provider\'s price. Aladdin charges the customer a service fee of 15% of that price, shown before you book. Providers keep 100% of their price. All prices displayed include VAT where applicable.' },
+      { type: 'p', text: 'Payments are processed by Stripe, a licensed payment provider. Aladdin does not hold customer funds.' },
+      {
+        type: 'ul',
+        items: [
+          'At booking: we place a temporary hold of 15% of the price on your card to secure the booking, and your card is saved for the final charge. Nothing is charged at this point.',
+          'Completion: when the Provider marks the job as done, you can confirm it or report a problem. If you do neither, the job is confirmed automatically within 3 days of the Provider marking it done.',
+          'Final charge: once the job is confirmed complete, you are charged the full amount (price + 15% service fee) and the hold is released.',
+          'Price changes: the price only changes if the Provider proposes a new price and you approve it before the job is marked done. The final charge always uses the approved price.',
+          'If the final charge fails, we will ask you to complete payment through a secure Stripe payment page.',
+        ],
+      },
     ],
   },
   {
-    id: 'guarantee',
-    title: '5. 30-Day Guarantee',
+    id: 'cancellations',
+    title: '5. Cancellations, No-Shows & Disputes',
     blocks: [
-      { type: 'p', text: 'Aladdin offers a 30-day satisfaction guarantee on all completed bookings. If you are not satisfied with the work performed, contact us within 30 days of completion at support@aladdin.lt.' },
-      { type: 'p', text: 'We will first arrange a free return visit from the original Provider to remedy the issue. If the issue cannot be resolved, we will issue a full refund of the amount paid.' },
-      { type: 'p', text: 'The guarantee does not apply to damage caused by the customer, change of mind, or services outside the agreed scope of work.' },
+      {
+        type: 'ul',
+        items: [
+          'If you cancel 24 hours or more before the scheduled time, the hold is released and you pay nothing.',
+          'If you cancel less than 24 hours before the scheduled time, or you are not there when the Provider arrives, the hold amount (15% of the price) is paid to the Provider as compensation.',
+          'If the Provider cancels or does not show up, the hold is released in full.',
+          'Once a job is in progress it cannot be cancelled; report a problem instead.',
+        ],
+      },
+      { type: 'p', text: 'If something is wrong with a job, report a problem before confirming completion. You are not charged while our team reviews the dispute with you and the Provider. Depending on the outcome, the booking is charged in full, charged at a reduced amount, or released or refunded in full. Refunds are returned to your original payment method through Stripe.' },
     ],
   },
   {
@@ -66,13 +85,14 @@ const SECTIONS: LegalSection[] = [
         type: 'ul',
         items: [
           'Provide accurate information about their qualifications, services, and pricing',
-          'Complete identity and background verification before receiving leads',
-          'Maintain required licences and insurance for their trade',
+          'Complete identity verification (ID document and selfie, reviewed by Aladdin) before appearing in search or sending quotes',
+          'Hold any licences required for their trade',
           'Deliver services professionally and to the standard described in their profile',
           'Honour bookings they accept and provide adequate notice if unable to fulfil',
         ],
       },
-      { type: 'p', text: 'Aladdin charges a service fee of 12% on each completed transaction. Payouts are made weekly via SEPA bank transfer. Providers may be suspended or removed for repeated poor performance, customer complaints, or violation of these terms.' },
+      { type: 'p', text: 'Providers keep 100% of their agreed price; Aladdin\'s 15% service fee is paid by the customer. Payments are processed by Stripe, a licensed payment provider, and paid out to the Provider\'s connected bank account on their Stripe payout schedule. Providers must connect a Stripe account to receive payments.' },
+      { type: 'p', text: 'Aladdin may suspend or remove Providers for customer complaints upheld after review, or for violation of these terms.' },
     ],
   },
   {
@@ -137,7 +157,7 @@ export default function TermsPage() {
             <p className="text-ink-sub text-base leading-relaxed">
               Please read these terms carefully before using Aladdin. By using the platform you agree to be bound by them.
             </p>
-            <p className="text-xs text-ink-dim mt-4">Last updated: 1 January 2026</p>
+            <p className="text-xs text-ink-dim mt-4">Last updated: 27 December 2026</p>
           </div>
         </div>
       </section>

@@ -25,23 +25,19 @@ function categoryOptions(t: Dictionary) {
   ];
 }
 
+// Sorts use only platform-measured data. "Fastest response" was removed: it
+// sorted on the provider-typed responseTime string, which nothing verifies.
 function sortOptions(t: Dictionary) {
   return [
     { id: 'top_rated',     label: t.browse.topRated },
     { id: 'most_reviewed', label: t.browse.mostReviewed },
-    { id: 'fastest',       label: t.browse.fastestResponse },
   ];
 }
 
-function parseResponseMinutes(rt: string | null): number {
-  if (!rt) return 9999;
-  const m = rt.toLowerCase().match(/(\d+)\s*(min|hour|day)/);
-  if (!m) return 9999;
-  const n = parseInt(m[1]);
-  if (m[2].startsWith('min'))  return n;
-  if (m[2].startsWith('hour')) return n * 60;
-  return n * 1440;
-}
+// Visible-review count from the list payload (lib/public-providers.ts).
+const reviewCount = (p: any): number => p?._count?.reviews ?? 0;
+// A rating only counts once there are visible reviews behind it.
+const effectiveRating = (p: any): number => (reviewCount(p) > 0 ? (p.ratingAvg ?? 0) : 0);
 
 /* One filter group renderer — used by the desktop sidebar and the mobile
    filter sheet, so the two can never drift apart again. */
@@ -93,7 +89,6 @@ function BrowseContent({ initialProviders }: { initialProviders: any[] }) {
   // On first render, only trust the server data if it matches the URL category.
   // Otherwise the effect below refetches once for the correct slug.
   const [providers,     setProviders]     = useState<any[]>(initialProviders);
-  const [loading,       setLoading]       = useState(false);
   const [category,      setCategory]      = useState(initialCategory);
   const [search,        setSearch]        = useState('');
   const [sortBy,        setSortBy]        = useState('top_rated');
@@ -101,11 +96,13 @@ function BrowseContent({ initialProviders }: { initialProviders: any[] }) {
   // Track whether the current provider list matches the current category —
   // the server rendered `initialCategory`, so any switch triggers a refetch.
   const [loadedCategory, setLoadedCategory] = useState<string>(initialCategory);
+  // Derived, not stored: the list is loading exactly while it doesn't match
+  // the selected category (no setState-in-effect cascade).
+  const loading = category !== loadedCategory;
 
   useEffect(() => {
     if (category === loadedCategory) return;
     let cancelled = false;
-    setLoading(true);
     const params = new URLSearchParams();
     if (category) params.append('category', category);
     // Uses CDN-cached /api/providers, retried on cold-start / 5xx.
@@ -114,7 +111,6 @@ function BrowseContent({ initialProviders }: { initialProviders: any[] }) {
         if (cancelled) return;
         setProviders(Array.isArray(data) ? data : []);
         setLoadedCategory(category);
-        setLoading(false);
       });
     return () => { cancelled = true; };
   }, [category, loadedCategory]);
@@ -128,9 +124,9 @@ function BrowseContent({ initialProviders }: { initialProviders: any[] }) {
 
   const sorted = [...filtered].sort((a, b) => {
     switch (sortBy) {
-      case 'most_reviewed': return (b.completedJobs ?? 0) - (a.completedJobs ?? 0);
-      case 'fastest':       return parseResponseMinutes(a.responseTime) - parseResponseMinutes(b.responseTime);
-      default:              return (b.ratingAvg ?? 0) - (a.ratingAvg ?? 0);
+      // "Most reviewed" = most visible reviews (it used to sort by completedJobs).
+      case 'most_reviewed': return reviewCount(b) - reviewCount(a) || effectiveRating(b) - effectiveRating(a);
+      default:              return effectiveRating(b) - effectiveRating(a) || reviewCount(b) - reviewCount(a);
     }
   });
 

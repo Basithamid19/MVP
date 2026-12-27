@@ -29,6 +29,7 @@ export interface Dictionary {
     verified: string;
     professionalsInVilnius: string;
     topRated: string;
+    customerRating: string;
   };
 
   // Categories
@@ -83,32 +84,16 @@ export interface Dictionary {
     viewAll: string;
     jobs: string;
     reviews: string;
+    noReviewsYet: string;
     viewProfile: string;
-    responseTime: string;
   };
 
   // Testimonials
   testimonials: {
     label: string;
     title: string;
-  };
-
-  // Trust section
-  trust: {
-    title: string;
-    verifiedTitle: string;
-    verifiedDesc: string;
-    transparentTitle: string;
-    transparentDesc: string;
-    secureTitle: string;
-    secureDesc: string;
-  };
-
-  // Final CTA
-  cta: {
-    title: string;
     subtitle: string;
-    button: string;
+    seeMore: string;
   };
 
   // Footer
@@ -294,18 +279,18 @@ export interface Dictionary {
 
   // Trust banner (carousel + Built for Trust section)
   trustBanner: {
-    guaranteeTitle: string;
-    guaranteeDesc: string;
-    guaranteeDescLong: string;
+    chargeTitle: string;
+    chargeDesc: string;
+    chargeDescLong: string;
     pricingTitle: string;
     pricingDesc: string;
     pricingDescLong: string;
     verifiedTitle: string;
     verifiedDesc: string;
     verifiedDescLong: string;
-    damageTitle: string;
-    damageDesc: string;
-    damageDescLong: string;
+    disputeTitle: string;
+    disputeDesc: string;
+    disputeDescLong: string;
     builtForTrustTitle: string;
     builtForTrustSubtitle: string;
     findAPro: string;
@@ -318,7 +303,6 @@ export interface Dictionary {
     all: string;
     topRated: string;
     mostReviewed: string;
-    fastestResponse: string;
     searchPlaceholder: string;
     noProvidersFound: string;
     completedJobs: string;
@@ -509,30 +493,14 @@ export interface Dictionary {
     finalizing: string;
     paymentCanceled: string;
     depositRequiredTitle: string;
-    depositPayPrefix: string;
-    depositBold: string;
-    depositPaySuffix: string;
     payDepositBtn: string;
-    priceAdjustedTitle: string;
-    priceAdjustedFrom: string;
-    priceAdjustedTo: string;
-    priceAdjustedAction: string;
-    approveBtn: string;
-    dispute: string;
-    priceApprovedNotice: string;
     yourPro: string;
-    fastReply: string;
     call: string;
     message: string;
-    callMasking: string;
+    noPhoneShared: string;
     bookingDetails: string;
     paymentTitle: string;
     originalQuote: string;
-    service: string;
-    total: string;
-    awaitingCompletion: string;
-    depositConfirmedSuffix: string;
-    processingNote: string;
     cancellationPolicyLabel: string;
     cancellationPolicyText: string;
     rateExperience: string;
@@ -551,13 +519,133 @@ export interface Dictionary {
     updateFailed: string;
     checkoutFailed: string;
     cancelTitle: string;
-    cancelDesc: string;
     keepBooking: string;
     yesCancel: string;
-    markComplete: string;
     heroScheduled: string;
     heroInProgress: string;
     heroCompleted: string;
+  };
+
+  // Booking & payment lifecycle (customer booking page, provider job page)
+  lifecycle: {
+    breakdownPrice: string;
+    breakdownFee: string;
+    breakdownTotalDue: string;
+    breakdownTotalCharged: string;
+    breakdownHold: string;
+    breakdownRefunded: string;
+    breakdownFeeCharged: string;
+    holdCopy: string;
+    holdActiveNote: string;
+    processorNote: string;
+    finalPaidToast: string;
+    finalConfirmingToast: string;
+    finalCanceledToast: string;
+    stillConfirming: string;
+    payNeededTitle: string;
+    payNeededBody: string;
+    payNeededReason: string;
+    payNowBtn: string;
+    completionTitle: string;
+    completionBody: string;
+    completionMarkedOn: string;
+    completionPhotosTitle: string;
+    completionNoPhotos: string;
+    confirmBtn: string;
+    confirmChargeNote: string;
+    reportProblemBtn: string;
+    reportTitle: string;
+    reportIntro: string;
+    reportReasonLabel: string;
+    reportChooseReason: string;
+    reasonIncomplete: string;
+    reasonQuality: string;
+    reasonDamage: string;
+    reasonPrice: string;
+    reasonOther: string;
+    reportDescLabel: string;
+    reportDescPlaceholder: string;
+    reportSubmit: string;
+    evidenceLabel: string;
+    evidenceAdd: string;
+    evidenceHint: string;
+    evidenceRemove: string;
+    uploadFailed: string;
+    uploadWait: string;
+    changeTitle: string;
+    changeBody: string;
+    changeReason: string;
+    changeNewTotal: string;
+    changeApprove: string;
+    changeDecline: string;
+    changeDeclineNote: string;
+    proNoShowBtn: string;
+    proNoShowTitle: string;
+    proNoShowDesc: string;
+    proNoShowConfirm: string;
+    cancelFree: string;
+    cancelLate: string;
+    cancelNoHold: string;
+    disputeTitle: string;
+    disputeBody: string;
+    disputeMeta: string;
+    canceledByCustomer: string;
+    canceledByProvider: string;
+    canceledByAdmin: string;
+    canceledCustomerNoShow: string;
+    canceledProviderNoShow: string;
+    outcomeReleased: string;
+    outcomeFee: string;
+    outcomeRefunded: string;
+    outcomeActionRequired: string;
+    completedPaid: string;
+    completedPending: string;
+    completedAuto: string;
+    reviewFailed: string;
+    markDoneBtn: string;
+    markDoneTitle: string;
+    markDoneDesc: string;
+    markDonePhotos: string;
+    markDoneNoPhotos: string;
+    markDoneConfirm: string;
+    awaitingTitle: string;
+    awaitingBody: string;
+    awaitingPhotos: string;
+    proposeBtn: string;
+    proposeTitle: string;
+    proposeAmountLabel: string;
+    proposeReasonLabel: string;
+    proposeReasonPlaceholder: string;
+    proposeNet: string;
+    proposeSend: string;
+    proposalTitle: string;
+    proposalBody: string;
+    proposalWithdraw: string;
+    proposalBlocksDone: string;
+    customerNoShowBtn: string;
+    customerNoShowTitle: string;
+    customerNoShowDesc: string;
+    customerNoShowConfirm: string;
+    providerCancelBtn: string;
+    providerCancelTitle: string;
+    providerCancelDesc: string;
+    keepJob: string;
+    confirmCancelJob: string;
+    checklistDeviceNote: string;
+    paymentLabel: string;
+    actionFailed: string;
+    breakdownTotalOwed: string;
+    breakdownDepositPaid: string;
+    breakdownRemaining: string;
+    legacyDepositNote: string;
+    cancelLegacyFree: string;
+    cancelLegacyLate: string;
+    proNoShowLegacyDesc: string;
+    outcomeDepositRefunded: string;
+    outcomeDepositFee: string;
+    providerCancelLegacyDesc: string;
+    customerNoShowLegacyDesc: string;
+    markDoneTooEarly: string;
   };
 
   // Messages inbox (app/messages)
@@ -699,9 +787,9 @@ export interface Dictionary {
     needHelp: string;
     sendRequestTo: string;
     ctaDescSuffix: string;
-    noUpfrontPayment: string;
-    freeCancellation: string;
-    aladdinGuarantee: string;
+    chargedAfterCompletion: string;
+    freeCancellation24h: string;
+    problemsReviewed: string;
     sendServiceRequest: string;
     thisWeek: string;
     professionalFallback: string;
@@ -731,6 +819,10 @@ export interface Dictionary {
       PAID: string;
       REFUNDED: string;
       PARTIAL_REFUND: string;
+      PAYMENT_FAILED: string;
+      RELEASED: string;
+      CANCELLATION_FEE: string;
+      ACTION_REQUIRED: string;
     };
     quote: {
       PENDING: string;
@@ -902,12 +994,9 @@ export interface Dictionary {
 
   // Job detail (app/provider/jobs/[bookingId])
   jobDetail: {
-    deviceOnlyNotice: string;
     backToJobs: string;
     idLabel: string;
     notFound: string;
-    depositPaid: string;
-    depositPending: string;
     earnings: string;
     scheduled: string;
     duration: string;
@@ -929,14 +1018,13 @@ export interface Dictionary {
     documentation: string;
     photoSingular: string;
     photosPlural: string;
-    thisDeviceOnly: string;
-    addPhotos: string;
     addPhotosDesc: string;
-    add: string;
     reportIssueDesc: string;
     startJob: string;
     awaitingDeposit: string;
     updateFailed: string;
+    contactAfterSecured: string;
+    noPhone: string;
   };
 
   // Earnings & payouts (app/provider/earnings)
@@ -968,6 +1056,7 @@ export interface Dictionary {
     platformFee: string;
     netEarnings: string;
     payoutNote: string;
+    customerFeeNote: string;
     noCompletedTitle: string;
     noCompletedDesc: string;
     paidOut: string;
@@ -991,6 +1080,11 @@ export interface Dictionary {
     invoicesEmptyTitle: string;
     invoicesEmptyDesc: string;
     invoiceDownload: string;
+    stripeReady: string;
+    stripePending: string;
+    stripeError: string;
+    cancellationFee: string;
+    cancellationFeesRow: string;
   };
 
   // Provider settings hub (app/provider/settings — hub only)
@@ -1242,6 +1336,12 @@ export interface Dictionary {
     sentDescPrefix: string;
     sentDescSuffix: string;
     backToLeads: string;
+    notVerifiedTitle: string;
+    notVerifiedBody: string;
+    goToVerification: string;
+    payoutsTitle: string;
+    payoutsBody: string;
+    goToPayouts: string;
   };
 
   // Support & disputes (app/provider/disputes)
@@ -1264,8 +1364,6 @@ export interface Dictionary {
     sectionDetails: string;
     subjectLabel: string;
     subjectPlaceholder: string;
-    bookingRefLabel: string;
-    bookingRefPlaceholder: string;
     descriptionLabel: string;
     descPlaceholderDisputeReview: string;
     descPlaceholderRefund: string;
@@ -1273,10 +1371,7 @@ export interface Dictionary {
     descPlaceholderDefault: string;
     charactersSuffix: string;
     evidenceTitle: string;
-    evidenceUpload: string;
     evidenceHint: string;
-    evidenceRemove: string;
-    uploadFailed: string;
     submit: string;
     submitFailed: string;
     successTitle: string;
@@ -1284,6 +1379,12 @@ export interface Dictionary {
     successDescPrefix: string;
     successDescHours: string;
     successDescSuffix: string;
+    bookingLabel: string;
+    bookingNone: string;
+    bookingHint: string;
+    submitDispute: string;
+    disputeSuccessTitle: string;
+    disputeSuccessDesc: string;
   };
 
   // Customer account hub (app/account/AccountClient.tsx)
@@ -1308,26 +1409,122 @@ export interface Dictionary {
     invoicesEmpty: string;
     invoiceServiceFallback: string;
     invoiceDownload: string;
-    statusPaid: string;
-    statusRefunded: string;
-    statusProcessing: string;
-    statusPending: string;
-    credits: string;
-    creditsAvailable: string;
-    creditBalance: string;
-    creditsHint: string;
-    copy: string;
-    copied: string;
     newRequest: string;
     newRequestSub: string;
     findPros: string;
     findProsSub: string;
-    chatWithUs: string;
-    chatWithUsSub: string;
     helpCentre: string;
     helpCentreSub: string;
     disputeBooking: string;
     disputeBookingSub: string;
     emailUs: string;
+  };
+  // Server lifecycle messages (messageCode / warningCode / error code from
+  // lib/booking-lifecycle.ts and the upload route), rendered via
+  // lib/i18n/server-message.ts. Keys are the server codes verbatim.
+  serverMessages: {
+    success: {
+      ALREADY_PAID: string;
+      ALREADY_CHARGED: string;
+      AWAITING_CUSTOMER_PAYMENT: string;
+      JOB_CONFIRMED: string;
+      JOB_CONFIRMED_CHARGED: string;
+      JOB_CONFIRMED_NOTHING_DUE: string;
+      JOB_CONFIRMED_EXCESS_REFUNDED: string;
+      JOB_ALREADY_CONFIRMED: string;
+      JOB_STARTED: string;
+      JOB_ALREADY_STARTED: string;
+      COMPLETION_REQUESTED: string;
+      COMPLETION_ALREADY_REQUESTED: string;
+      BOOKING_CANCELED: string;
+      HOLD_RELEASED: string;
+      CANCELLATION_FEE_CAPTURED: string;
+      LEGACY_DEPOSIT_REFUNDED: string;
+      NO_SHOW_FEE_CAPTURED: string;
+      NO_SHOW_HOLD_RELEASED: string;
+      NO_SHOW_RECORDED: string;
+      CHANGE_PROPOSED: string;
+      CHANGE_APPROVED: string;
+      CHANGE_DECLINED: string;
+      CHANGE_WITHDRAWN: string;
+      NO_CHANGE_PENDING: string;
+      DISPUTE_OPENED: string;
+      DISPUTE_RESOLVED_CHARGE_FULL: string;
+      DISPUTE_RESOLVED_PARTIAL_REFUND: string;
+      DISPUTE_RESOLVED_FULL_REFUND: string;
+      DISPUTE_CLOSED_NO_ACTION: string;
+      ALREADY_SETTLED: string;
+      DISPUTE_ALREADY_RESOLVED: string;
+      NO_PAYMENT_CHANGE: string;
+      AMOUNT_DUE_REDUCED: string;
+      PARTIAL_REFUND_ISSUED: string;
+      FULL_REFUND_ISSUED: string;
+      REFUND_ALREADY_ISSUED: string;
+    };
+    warnings: {
+      ACTION_REQUIRED_TICKET: string;
+      PAYMENT_FAILED_PAY_LINK: string;
+      CARD_DECLINED_PAY_LINK: string;
+      PAYMENT_IN_PROGRESS: string;
+      PAYMENT_STATE_CONFLICT: string;
+      WARNING: string;
+    };
+    errors: {
+      NOTE_REQUIRED: string;
+      BAD_REQUEST: string;
+      FORBIDDEN: string;
+      NOT_FOUND: string;
+      MIGRATION_PENDING: string;
+      INTERNAL: string;
+      CONFLICT: string;
+      IN_PROGRESS: string;
+      BAD_STATE: string;
+      NOT_SECURED: string;
+      COMPLETION_TOO_EARLY: string;
+      COMPLETION_PENDING: string;
+      CHANGE_PENDING: string;
+      NOT_REQUESTED: string;
+      NOT_DUE: string;
+      DISPUTE_OPEN: string;
+      NOT_COMPLETED: string;
+      NO_PAYMENT: string;
+      NOT_CHARGEABLE: string;
+      STRIPE_ERROR: string;
+      STRIPE_UNAVAILABLE: string;
+      REFUND_FAILED: string;
+      PAYMENT_PROCESSING: string;
+      ALREADY_SECURED: string;
+      NOTHING_DUE: string;
+      PROVIDER_PAYOUTS_NOT_READY: string;
+      PROVIDER_NOT_VERIFIED: string;
+      PROVIDER_NOT_FOUND: string;
+      BAD_PHOTOS: string;
+      BAD_EVIDENCE: string;
+      NOT_DISPUTABLE: string;
+      TOO_LATE: string;
+      OUTSIDE_WINDOW: string;
+      TOO_EARLY: string;
+      BAD_RESOLUTION: string;
+      BAD_AMOUNT: string;
+      AMOUNT_MISMATCH: string;
+      ALREADY_RESOLVED: string;
+      NOTHING_CAPTURED: string;
+      NOTHING_LEFT: string;
+      SAME_PRICE: string;
+      NO_CHANGE: string;
+      CHANGED: string;
+      STORAGE_NOT_CONFIGURED: string;
+      UPLOAD_FAILED: string;
+      REQUEST_ID_REQUIRED: string;
+      DISPUTE_ALREADY_OPEN: string;
+    };
+    context: {
+      cancelAfterStart: string;
+      proUnavailable: string;
+      uploadFileFailed: string;
+      fileTooLarge: string;
+      fileTypeUnsupported: string;
+      changeBlockedByDispute: string;
+    };
   };
 }

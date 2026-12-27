@@ -4,6 +4,12 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
+  // Demo data must never land in a production database by accident: it
+  // creates known-password accounts and sample bookings.
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEMO_SEED !== 'true') {
+    throw new Error('Refusing to seed demo data with NODE_ENV=production. Set ALLOW_DEMO_SEED=true to override.');
+  }
+
   const hashedPassword = await bcrypt.hash('password123', 10);
 
   // 1. Create Admin
@@ -106,11 +112,13 @@ async function main() {
             bio: p.bio,
             serviceArea: p.area,
             languages: ['Lithuanian', 'English'],
-            ratingAvg: 4.2 + Math.random() * 0.8,
-            completedJobs: 10 + Math.floor(Math.random() * 90),
-            isVerified: true,
-            verificationTier: 'TIER1_ID_VERIFIED',
-            responseTime: '~30 min',
+            // No fabricated metrics: ratings and job counts are derived from
+            // the seeded bookings/reviews below; verification must be earned
+            // through the real document flow.
+            ratingAvg: 0,
+            completedJobs: 0,
+            isVerified: false,
+            verificationTier: 'TIER0_BASIC',
             categories: {
               connect: { id: createdCategories[p.cat] },
             },
@@ -243,6 +251,7 @@ async function main() {
       providerId: providers[2].profileId, // Lina - cleaning
       status: 'COMPLETED',
       scheduledAt: pastDate1,
+      completedAt: pastDate1,
       totalAmount: 80,
     },
   });
@@ -264,6 +273,7 @@ async function main() {
       providerId: providers[4].profileId, // Vytas - furniture
       status: 'COMPLETED',
       scheduledAt: pastDate2,
+      completedAt: pastDate2,
       totalAmount: 60,
     },
   });
@@ -285,6 +295,7 @@ async function main() {
       providerId: providers[3].profileId, // Andrius - handyman
       status: 'COMPLETED',
       scheduledAt: pastDate3,
+      completedAt: pastDate3,
       totalAmount: 45,
     },
   });
@@ -301,19 +312,26 @@ async function main() {
 
   console.log('✓ 3 Reviews created');
 
-  // Update provider ratings based on reviews
-  await prisma.providerProfile.update({
-    where: { id: providers[2].profileId },
-    data: { ratingAvg: 5.0, completedJobs: { increment: 1 } },
-  });
-  await prisma.providerProfile.update({
-    where: { id: providers[4].profileId },
-    data: { ratingAvg: 4.0, completedJobs: { increment: 1 } },
-  });
-  await prisma.providerProfile.update({
-    where: { id: providers[3].profileId },
-    data: { ratingAvg: 5.0, completedJobs: { increment: 1 } },
-  });
+  // One completed job per seeded COMPLETED booking, then the rating as the
+  // mean of each provider's visible reviews — the same aggregate as
+  // recomputeProviderRating in lib/reviews.ts (inlined: the seed uses its own
+  // PrismaClient, not the app singleton).
+  for (const profileId of [providers[2].profileId, providers[4].profileId, providers[3].profileId]) {
+    await prisma.providerProfile.update({
+      where: { id: profileId },
+      data: { completedJobs: { increment: 1 } },
+    });
+  }
+  for (const p of providers) {
+    const agg = await prisma.review.aggregate({
+      where: { providerId: p.profileId, isHidden: false },
+      _avg: { rating: true },
+    });
+    await prisma.providerProfile.update({
+      where: { id: p.profileId },
+      data: { ratingAvg: agg._avg.rating ?? 0 },
+    });
+  }
 
   console.log('\n🎉 Seed completed successfully!');
   console.log('   - 1 Admin');

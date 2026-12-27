@@ -1,12 +1,20 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { auth } from '@/lib/auth';
+import { demoSeedDisabledResponse } from '@/lib/demo-seed-guard';
 
 export const dynamic = 'force-dynamic';
 
-// GET — public diagnostic. No auth required. Returns row counts so we can tell
-// whether the DB is actually populated.
+async function isAdmin(): Promise<boolean> {
+  const session = await auth();
+  return (session?.user as any)?.role === 'ADMIN';
+}
+
+// GET — ADMIN-only diagnostic. Returns row counts so an admin can tell whether
+// the DB is populated. (It used to be public, which disclosed platform size.)
 export async function GET() {
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
   try {
     const [users, providers, customers, categories, requests, bookings, reviews] =
       await Promise.all([
@@ -30,21 +38,19 @@ export async function GET() {
   }
 }
 
-// POST — secret-gated one-time bootstrap. Requires ?key=<BOOTSTRAP_SECRET>.
-// Creates admin + seeded providers/customers if they're missing. Idempotent —
-// uses upsert so running it twice won't duplicate rows.
-export async function POST(request: Request) {
-  const secret = process.env.BOOTSTRAP_SECRET;
-  if (!secret) {
-    return NextResponse.json(
-      { error: 'BOOTSTRAP_SECRET not configured on server.' },
-      { status: 503 },
-    );
-  }
-  const { searchParams } = new URL(request.url);
-  if (searchParams.get('key') !== secret) {
-    return NextResponse.json({ error: 'Invalid key' }, { status: 403 });
-  }
+// POST — ADMIN-only demo bootstrap. Creates the demo admin + placeholder
+// providers if they're missing. Idempotent — uses upsert so running it twice
+// won't duplicate rows. Refused in production unless ALLOW_DEMO_SEED=true.
+// The very first admin of a fresh database comes from `npm run prisma:seed`
+// (CLI) — this endpoint no longer accepts a shared secret in place of a login.
+//
+// Seeded providers carry NO fabricated metrics: rating 0, 0 completed jobs,
+// not verified (an admin approves them through the normal verification flow),
+// and no self-reported response time.
+export async function POST() {
+  if (!(await isAdmin())) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  const disabled = demoSeedDisabledResponse();
+  if (disabled) return disabled;
 
   try {
     const hashedPassword = await bcrypt.hash('password123', 10);
@@ -114,11 +120,10 @@ export async function POST(request: Request) {
               bio: p.bio,
               serviceArea: p.area,
               languages: ['Lithuanian', 'English'],
-              ratingAvg: 4.5 + Math.random() * 0.5,
-              completedJobs: 10 + Math.floor(Math.random() * 50),
-              isVerified: true,
-              verificationTier: 'TIER1_ID_VERIFIED',
-              responseTime: '~30 min',
+              ratingAvg: 0,
+              completedJobs: 0,
+              isVerified: false,
+              verificationTier: 'TIER0_BASIC',
               categories: { connect: { id: catMap[p.cat] } },
             },
           },
@@ -136,11 +141,10 @@ export async function POST(request: Request) {
               bio: p.bio,
               serviceArea: p.area,
               languages: ['Lithuanian', 'English'],
-              ratingAvg: 4.5 + Math.random() * 0.5,
-              completedJobs: 10 + Math.floor(Math.random() * 50),
-              isVerified: true,
-              verificationTier: 'TIER1_ID_VERIFIED',
-              responseTime: '~30 min',
+              ratingAvg: 0,
+              completedJobs: 0,
+              isVerified: false,
+              verificationTier: 'TIER0_BASIC',
               categories: { connect: { id: catMap[p.cat] } },
             },
           },

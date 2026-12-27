@@ -13,6 +13,8 @@ import { SUBCATEGORIES } from '@/lib/subcategories';
 import { AddressAutocomplete, Input, Textarea, useToast } from '@/components/ui';
 import { WizardStepper } from '@/components/WizardStepper';
 import { useTranslation } from '@/lib/i18n';
+import { fill } from '@/lib/i18n/format';
+import { isStorageUnavailable, uploadError } from '@/lib/i18n/server-message';
 
 const ICON_MAP: Record<string, React.ElementType> = {
   plumber:              Wrench,
@@ -99,7 +101,10 @@ function NewRequestContent() {
     timePreference: 'flexible',
     budget: '',
   });
-  const [photos, setPhotos] = useState<{ file: File; preview: string; url?: string }[]>([]);
+  // A photo tile exists while its upload runs (spinner, no image) and stays
+  // only once the server has stored it — the thumbnail is the server URL, so
+  // nothing on screen implies an upload that didn't happen.
+  const [photos, setPhotos] = useState<{ uid: string; name: string; url?: string }[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [targetProviderName, setTargetProviderName] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -122,36 +127,47 @@ function NewRequestContent() {
 
   const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
+    if (fileInputRef.current) fileInputRef.current.value = '';
     if (!files.length) return;
     setUploadingPhoto(true);
-    for (const file of files) {
-      const preview = URL.createObjectURL(file);
-      setPhotos(prev => [...prev, { file, preview }]);
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      const uid = `${Date.now()}-${i}-${file.name}`;
+      setPhotos(prev => [...prev, { uid, name: file.name }]);
+      const drop = () => setPhotos(prev => prev.filter(p => p.uid !== uid));
+      let res: Response;
+      let data: any;
       try {
         const fd = new FormData();
         fd.append('file', file);
-        const res = await fetch('/api/uploads', { method: 'POST', body: fd });
-        if (res.ok) {
-          const data = await res.json();
-          setPhotos(prev => prev.map(p => p.preview === preview ? { ...p, url: data.url } : p));
-        } else {
-          // Drop the tile instead of leaving a spinner overlay that never
-          // resolves (p.url stays unset forever on a failed upload).
-          setPhotos(prev => prev.filter(p => p.preview !== preview));
-          toast.error(t.wizard.uploadFailed);
-        }
+        res = await fetch('/api/uploads', { method: 'POST', body: fd });
+        data = await res.json().catch(() => ({} as any));
       } catch {
-        setPhotos(prev => prev.filter(p => p.preview !== preview));
+        drop();
         toast.error(t.wizard.uploadFailedNetwork);
+        continue;
       }
+      if (res.ok && typeof data?.url === 'string' && /^https?:\/\//.test(data.url)) {
+        setPhotos(prev => prev.map(p => (p.uid === uid ? { ...p, url: data.url } : p)));
+        continue;
+      }
+      // Failed (503 STORAGE_NOT_CONFIGURED, 502 UPLOAD_FAILED, 413, 415, …):
+      // remove the tile, keep no URL, say why.
+      drop();
+      if (isStorageUnavailable(res.status, data)) {
+        // Uploads are off for everyone — the remaining files would fail too.
+        toast.error(uploadError(t, res.status, data));
+        break;
+      }
+      toast.error(fill(t.serverMessages.context.uploadFileFailed, { name: file.name, reason: uploadError(t, res.status, data) }));
     }
     setUploadingPhoto(false);
-    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const removePhoto = (preview: string) => {
-    setPhotos(prev => prev.filter(p => p.preview !== preview));
+  const removePhoto = (uid: string) => {
+    setPhotos(prev => prev.filter(p => p.uid !== uid));
   };
+  const uploadedPhotos = photos.filter(p => !!p.url);
 
   useEffect(() => {
     fetch('/api/categories')
@@ -198,7 +214,7 @@ function NewRequestContent() {
           timeOfDay: form.timePreference,
           budget: form.budget ? form.budget : null,
           isUrgent: form.isUrgent,
-          photoUrls: photos.map(p => p.url).filter(Boolean),
+          photoUrls: uploadedPhotos.map(p => p.url),
           providerId: targetProviderId || null,
         }),
       });
@@ -372,20 +388,20 @@ function NewRequestContent() {
                 />
                 <div className="flex flex-wrap gap-2.5">
                   {photos.map(p => (
-                    <div key={p.preview} className="relative w-[76px] h-[76px] rounded-input overflow-hidden border border-border">
-                      <img src={p.preview} alt="Upload" className="w-full h-full object-cover" />
-                      {!p.url && (
-                        <div className="absolute inset-0 bg-ink/40 flex items-center justify-center">
-                          <Loader2 className="w-4 h-4 animate-spin text-white" />
-                        </div>
+                    <div key={p.uid} className="relative w-[76px] h-[76px] rounded-input overflow-hidden border border-border bg-surface-alt flex items-center justify-center">
+                      {p.url
+                        ? <img src={p.url} alt={p.name} className="w-full h-full object-cover" />
+                        : <Loader2 className="w-4 h-4 animate-spin text-ink-dim" />}
+                      {p.url && (
+                        <button
+                          type="button"
+                          onClick={() => removePhoto(p.uid)}
+                          aria-label={`${t.lifecycle.evidenceRemove}: ${p.name}`}
+                          className="absolute top-1 right-1 w-5 h-5 bg-ink/60 hover:bg-ink rounded-full flex items-center justify-center transition-colors"
+                        >
+                          <X className="w-3 h-3 text-white" />
+                        </button>
                       )}
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(p.preview)}
-                        className="absolute top-1 right-1 w-5 h-5 bg-ink/60 hover:bg-ink rounded-full flex items-center justify-center transition-colors"
-                      >
-                        <X className="w-3 h-3 text-white" />
-                      </button>
                     </div>
                   ))}
                   <button
@@ -398,8 +414,8 @@ function NewRequestContent() {
                     <span className="text-3xs font-bold">{t.wizard.addPhoto}</span>
                   </button>
                 </div>
-                {photos.length > 0 && (
-                  <p className="text-xs text-ink-dim mt-2">{photos.length} {photos.length > 1 ? t.wizard.photosAttached : t.wizard.photoAttached}</p>
+                {uploadedPhotos.length > 0 && (
+                  <p className="text-xs text-ink-dim mt-2">{uploadedPhotos.length} {uploadedPhotos.length > 1 ? t.wizard.photosAttached : t.wizard.photoAttached}</p>
                 )}
               </div>
 
@@ -566,12 +582,12 @@ function NewRequestContent() {
                   onEdit={() => setStep(4)}
                 />
                 {form.budget && <ReviewRow label={t.wizard.reviewBudget} value={`€${form.budget}`} onEdit={() => setStep(4)} />}
-                {photos.length > 0 && (
+                {uploadedPhotos.length > 0 && (
                   <div className="py-3.5">
                     <p className="text-3xs font-bold text-ink-dim uppercase tracking-widest mb-2">{t.wizard.reviewPhotos}</p>
                     <div className="flex gap-2 flex-wrap">
-                      {photos.map(p => (
-                        <img key={p.preview} src={p.preview} alt="Attached" className="w-14 h-14 rounded-input object-cover border border-border-dim" />
+                      {uploadedPhotos.map(p => (
+                        <img key={p.uid} src={p.url} alt={p.name} className="w-14 h-14 rounded-input object-cover border border-border-dim" />
                       ))}
                     </div>
                   </div>
@@ -617,7 +633,7 @@ function NewRequestContent() {
           ) : (
             <button
               onClick={handleSubmit}
-              disabled={loading}
+              disabled={loading || uploadingPhoto}
               className="w-full bg-brand text-white py-3.5 min-h-[48px] rounded-card font-bold hover:bg-brand-dark transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {loading ? <Loader2 className="w-5 h-5 animate-spin" /> : <><Send className="w-4 h-4" /> {t.wizard.postRequest}</>}

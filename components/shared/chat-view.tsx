@@ -16,7 +16,9 @@ import {
 import { cn } from '@/lib/utils';
 import { useLocale, useTranslation } from '@/lib/i18n';
 import type { Dictionary, Locale } from '@/lib/i18n/types';
+import { uploadError } from '@/lib/i18n/server-message';
 import { useVisibleInterval } from '@/lib/use-visible-interval';
+import { CONFIRMED_PAYMENT_STATUSES } from '@/lib/payment-status';
 
 /* ─── Chat ──────────────────────────────────────────────────────────────────
  * ONE chat visual language for the whole product. This module owns the parts
@@ -551,8 +553,13 @@ export function ChatComposer({
       const fd = new FormData();
       fd.append('file', file);
       const uploadRes = await fetch('/api/uploads', { method: 'POST', body: fd });
-      if (!uploadRes.ok) throw new Error('upload failed');
-      const uploaded = await uploadRes.json();
+      const uploaded = await uploadRes.json().catch(() => ({} as any));
+      // 503 STORAGE_NOT_CONFIGURED / 502 UPLOAD_FAILED / 413 / 415: say why,
+      // in the user's language, and send nothing — no URL, no photo bubble.
+      if (!uploadRes.ok || typeof uploaded?.url !== 'string' || !/^https?:\/\//.test(uploaded.url)) {
+        toast.error(uploadError(t, uploadRes.status, uploaded));
+        return;
+      }
 
       const res = await fetch('/api/chat', {
         method: 'POST',
@@ -631,7 +638,7 @@ export default function ChatPage({ threadId, booking }: { threadId: string; book
   // mirrors the server-side gate in lib/chat-access.ts.
   const [isLocked, setIsLocked] = useState(
     !(
-      ['DEPOSIT_HELD', 'PAID', 'PROCESSING'].includes(booking?.payment?.status) ||
+      CONFIRMED_PAYMENT_STATUSES.includes(booking?.payment?.status) ||
       ['IN_PROGRESS', 'COMPLETED'].includes(booking?.status)
     )
   );
@@ -690,7 +697,7 @@ export default function ChatPage({ threadId, booking }: { threadId: string; book
     if (providerPhone) {
       window.location.href = `tel:${providerPhone}`;
     } else {
-      toast.info(t.bookingDetail.callMasking);
+      toast.info(t.bookingDetail.noPhoneShared);
     }
   };
 

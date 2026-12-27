@@ -3,6 +3,17 @@ import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
 import { createNotification } from '@/lib/notifications';
 import { withPublicImages } from '@/lib/safe-image';
+import { isColumnError } from '@/lib/prisma-errors';
+import { recomputeProviderRating } from '@/lib/reviews';
+import {
+  adminCaptureHoldFee,
+  adminRefund,
+  confirmCompletion,
+  reconcileLegacyPayments,
+  settleFinalCharge,
+  messageFields,
+  type LifecycleResult,
+} from '@/lib/booking-lifecycle';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,6 +31,28 @@ async function requireAdmin() {
 const ADMIN_USER_SELECT = {
   select: { id: true, name: true, email: true, image: true, role: true, createdAt: true },
 } as const;
+
+// Explicit CustomerProfile / Booking / Payment selects: implicit full-row reads
+// would also ask for the 20261227 columns and 500 on a DB behind on migrations.
+const ADMIN_CUSTOMER_SELECT = {
+  select: { id: true, userId: true, address: true, phone: true, user: ADMIN_USER_SELECT },
+} as const;
+const BOOKING_BASE = {
+  id: true, customerId: true, providerId: true, quoteId: true, status: true,
+  scheduledAt: true, totalAmount: true, depositAmount: true, canceledAt: true, createdAt: true,
+} as const;
+
+// Map a lifecycle result onto the admin PATCH response.
+function lifecycleResponse(r: LifecycleResult) {
+  if (r.ok === false) return NextResponse.json({ error: r.error, code: r.code }, { status: r.status });
+  return NextResponse.json({
+    id: r.bookingId,
+    bookingId: r.bookingId,
+    ...messageFields(r),
+    paymentStatus: r.paymentStatus ?? null,
+    ...(typeof r.data?.requestId === 'string' ? { requestId: r.data.requestId } : {}),
+  });
+}
 
 export async function GET(request: Request) {
   const session = await requireAdmin();
@@ -132,24 +165,60 @@ export async function GET(request: Request) {
   }
 
   if (section === 'bookings') {
-    const bookings = await prisma.booking.findMany({
-      include: {
-        customer: { include: { user: ADMIN_USER_SELECT } },
-        provider: { include: { user: ADMIN_USER_SELECT, categories: true } },
-        payment: true,
-        quote: { include: { request: { include: { category: true } } } },
+    const REST = {
+      customer: ADMIN_CUSTOMER_SELECT,
+      provider: { include: { user: ADMIN_USER_SELECT, categories: true } },
+      quote: { include: { request: { include: { category: true } } } },
+    } as const;
+    const bookings: any[] = await prisma.booking.findMany({
+      select: {
+        ...BOOKING_BASE, ...REST,
+        canceledBy: true, completionRequestedAt: true, completionPhotos: true, completedAt: true,
+        proposedAmount: true, proposedReason: true, autoConfirmed: true,
+        payment: {
+          select: {
+            id: true, bookingId: true, amount: true, depositAmount: true, platformFee: true, status: true,
+            stripeSessionId: true, stripeIntentId: true, stripeChargeId: true, createdAt: true,
+            stripePaymentMethodId: true, holdAuthorizedAt: true, holdExpiredAt: true,
+            refundedAmount: true, failureReason: true,
+          },
+        },
+        disputes: {
+          where: { status: 'OPEN' },
+          select: { id: true, openedByRole: true, reason: true, status: true, createdAt: true },
+          take: 1,
+        },
       },
       orderBy: { createdAt: 'desc' },
+    }).catch(async (err: unknown) => {
+      if (!isColumnError(err)) throw err;
+      // Pre-20261227 DB: same rows without the lifecycle columns.
+      return prisma.booking.findMany({
+        select: {
+          ...BOOKING_BASE, ...REST,
+          payment: {
+            select: {
+              id: true, bookingId: true, amount: true, depositAmount: true, platformFee: true, status: true,
+              stripeSessionId: true, stripeIntentId: true, stripeChargeId: true, createdAt: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
     });
-    return NextResponse.json(withPublicImages(bookings));
+    const shaped = bookings.map(({ disputes, ...b }: any) => ({
+      ...b,
+      openDispute: Array.isArray(disputes) && disputes.length ? disputes[0] : null,
+    }));
+    return NextResponse.json(withPublicImages(shaped));
   }
 
   if (section === 'reviews') {
     const reviews = await prisma.review.findMany({
       include: {
-        customer: { include: { user: ADMIN_USER_SELECT } },
+        customer: ADMIN_CUSTOMER_SELECT,
         provider: { include: { user: ADMIN_USER_SELECT } },
-        booking: true,
+        booking: { select: BOOKING_BASE },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -160,7 +229,7 @@ export async function GET(request: Request) {
     const users = await prisma.user.findMany({
       select: {
         id: true, name: true, email: true, image: true, role: true, createdAt: true,
-        customerProfile: true,
+        customerProfile: { select: { id: true, userId: true, address: true, phone: true } },
         providerProfile: { select: { ratingAvg: true, completedJobs: true, isVerified: true, verificationTier: true } },
       },
       orderBy: { createdAt: 'desc' },
@@ -316,6 +385,8 @@ export async function PATCH(request: Request) {
       where: { id: body.reviewId },
       data: { isHidden: true },
     });
+    // Hidden reviews don't count toward the public rating (lib/reviews.ts).
+    await recomputeProviderRating(review.providerId);
     return NextResponse.json(review);
   }
 
@@ -324,20 +395,49 @@ export async function PATCH(request: Request) {
       where: { id: body.reviewId },
       data: { isHidden: false },
     });
+    await recomputeProviderRating(review.providerId);
     return NextResponse.json(review);
   }
 
-  if (action === 'refund') {
-    const { bookingId } = body;
-    const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
-    if (!booking) return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
-    const updated = await prisma.booking.update({ where: { id: bookingId }, data: { status: 'CANCELED' } });
-    await prisma.payment.upsert({
-      where: { bookingId },
-      update: { status: 'REFUNDED' },
-      create: { bookingId, amount: booking.totalAmount, status: 'REFUNDED' },
-    });
-    return NextResponse.json(updated);
+  // ── Money actions — all via lib/booking-lifecycle.ts (real Stripe calls,
+  // honest status; nothing is written that Stripe did not confirm).
+  //   refund              { bookingId, amount?: EUR }  no amount: release an
+  //                        uncaptured hold (canceling an active booking) or refund
+  //                        everything captured (reverse transfer + app fee);
+  //                        amount: partial refund of captured money.
+  //   confirm_completion  { bookingId }  confirm the job (blocked while a dispute
+  //                        is open — resolve it via PATCH /api/disputes).
+  //   retry_charge        { bookingId }  re-run the final charge for a COMPLETED
+  //                        booking whose payment is DEPOSIT_HELD / ACTION_REQUIRED.
+  //   capture_hold_fee    { bookingId }  take the hold as a cancellation fee on a
+  //                        CANCELED booking (e.g. after a failed automatic capture).
+  //   refund requestId: an operation id generated once per refund dialog
+  //   (1–100 chars). REQUIRED when `amount` is sent (400 REQUEST_ID_REQUIRED),
+  //   so a double submit refunds once; optional for a full refund (which only
+  //   ever refunds what is still captured). The response echoes it.
+  // Response: { id, bookingId, message, messageCode, messageParams?, paymentStatus, warning?, warningCode?, requestId? } | { error, code }
+  //   reconcile_legacy    { limit?: 1–200 }  check legacy PAID / PROCESSING rows
+  //                        against Stripe now (same job as the daily cron).
+  //                        Response: the job summary.
+  if (action === 'reconcile_legacy') {
+    const limit = Number.isFinite(Number(body.limit)) ? Math.max(1, Math.min(200, Math.floor(Number(body.limit)))) : 50;
+    return NextResponse.json(await reconcileLegacyPayments(new Date(), limit));
+  }
+  if (action === 'refund' || action === 'confirm_completion' || action === 'retry_charge' || action === 'capture_hold_fee') {
+    const bookingId = typeof body.bookingId === 'string' ? body.bookingId : '';
+    if (!bookingId) return NextResponse.json({ error: 'bookingId required' }, { status: 400 });
+    const actor = { userId: (session.user as any).id, role: 'ADMIN' };
+    if (action === 'refund') {
+      const amount = body.amount == null || body.amount === '' ? null : Number(body.amount);
+      if (amount !== null && !Number.isFinite(amount)) {
+        return NextResponse.json({ error: 'amount must be a number' }, { status: 400 });
+      }
+      const requestId = typeof body.requestId === 'string' ? body.requestId : null;
+      return lifecycleResponse(await adminRefund(bookingId, actor, amount, { requestId }));
+    }
+    if (action === 'confirm_completion') return lifecycleResponse(await confirmCompletion(bookingId, actor));
+    if (action === 'retry_charge') return lifecycleResponse(await settleFinalCharge(bookingId, actor));
+    return lifecycleResponse(await adminCaptureHoldFee(bookingId, actor));
   }
 
   if (action === 'create_ticket') {

@@ -2,17 +2,21 @@ import { ShieldCheck, Star, Users, Zap, Heart, BadgeCheck } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import { StatsBand, ValueCard, CtaCard, MarketingSectionHeader } from '@/components/marketing';
+import { getPublicStats, statsBandRows } from '@/lib/public-stats';
+
+// Stats are real counts (lib/public-stats.ts); refresh every 5 minutes.
+export const revalidate = 300;
 
 const VALUES = [
   {
     icon: ShieldCheck,
     title: 'Trust first',
-    desc: 'Every professional on Aladdin is ID-verified and background-checked. We never compromise on who we let on the platform.',
+    desc: 'Every professional uploads an ID document and a selfie, which our team reviews before they appear in search or can send quotes.',
   },
   {
     icon: Star,
     title: 'Honest reviews',
-    desc: 'Reviews come only from verified bookings. No fake stars, no gaming — just real feedback from real customers.',
+    desc: 'Only the customer of a completed booking can review it — one review per booking. Ratings are calculated from visible reviews only.',
   },
   {
     icon: Zap,
@@ -22,12 +26,12 @@ const VALUES = [
   {
     icon: Heart,
     title: 'Fair to everyone',
-    desc: 'Customers get transparent pricing. Professionals get fair pay and tools to grow. No hidden fees on either side.',
+    desc: "Customers see the pro's price and our 15% service fee before they book. Pros keep 100% of their price.",
   },
   {
     icon: BadgeCheck,
     title: 'Local expertise',
-    desc: 'We focus exclusively on Vilnius. Deep local knowledge means better matches, faster response times, and pros who know the city.',
+    desc: 'We focus exclusively on Vilnius, so every pro you find on Aladdin works in the city.',
   },
   {
     icon: Users,
@@ -36,14 +40,10 @@ const VALUES = [
   },
 ];
 
-/* Shared with /for-pros — same numbers, same wording. */
-const STATS = [
-  { value: '100+',   label: 'Verified Pros' },
-  { value: '2,400+', label: 'Jobs Completed' },
-  { value: '4.9★',   label: 'Average Rating' },
-];
+export default async function AboutPage() {
+  // Same real numbers as /for-pros; a stat with no data is omitted.
+  const stats = statsBandRows(await getPublicStats());
 
-export default function AboutPage() {
   return (
     <div className="min-h-screen bg-card">
 
@@ -59,13 +59,14 @@ export default function AboutPage() {
             Building trust in<br className="hidden sm:block" /> local services
           </h1>
           <p className="text-ink-sub text-base sm:text-lg leading-relaxed max-w-xl mx-auto">
-            Aladdin is Vilnius's marketplace for trusted home services. We connect residents
-            with verified local professionals — quickly, transparently, and with a guarantee.
+            Aladdin is Vilnius&apos;s marketplace for trusted home services. We connect residents
+            with verified local professionals — quickly and transparently, and you&apos;re charged
+            only after the job is confirmed complete.
           </p>
         </div>
       </section>
 
-      <StatsBand stats={STATS} />
+      <StatsBand stats={stats} />
 
       {/* Story */}
       <section className="py-16 sm:py-24 bg-card">
@@ -81,13 +82,14 @@ export default function AboutPage() {
               Too often, people were let down — no-shows, inconsistent quality, unclear pricing.
             </p>
             <p>
-              We built Aladdin to fix that. By combining rigorous professional verification,
-              transparent pricing, and a genuine customer guarantee, we've created a platform
-              where trust is built into every booking — not bolted on after the fact.
+              We built Aladdin to fix that. Every pro&apos;s identity is checked by our team, every
+              quote shows the full price up front, and your card is only charged once the job
+              is confirmed complete — so trust is built into every booking, not bolted on after
+              the fact. Payments are processed by Stripe, a licensed payment provider.
             </p>
             <p>
-              Today we serve thousands of homes across Vilnius, connecting them with hundreds of
-              local professionals who take pride in their work. We're just getting started.
+              We&apos;re starting in Vilnius, connecting residents with local professionals who take
+              pride in their work. We&apos;re just getting started.
             </p>
           </div>
         </div>

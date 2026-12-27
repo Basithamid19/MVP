@@ -7,6 +7,24 @@ import { withPublicImages } from '@/lib/safe-image';
 
 export const dynamic = 'force-dynamic';
 
+// Public provider fields for cross-party payloads (quotes on a request). Never
+// the whole ProviderProfile row: it carries stripeAccountId, vatNumber and
+// scheduling internals that the customer / rival providers must not see.
+const PROVIDER_PUBLIC = {
+  select: {
+    id: true, userId: true, bio: true, serviceArea: true, languages: true,
+    ratingAvg: true, completedJobs: true, isVerified: true, verificationTier: true,
+    responseTime: true, companyName: true,
+    user: { select: { id: true, name: true, image: true } },
+    categories: true,
+  },
+} as const;
+// Customer contact details (phone, profile address) are never sent to
+// providers from request endpoints; a provider gets them on the booking once
+// it is secured (GET /api/bookings).
+const CUSTOMER_PUBLIC = { select: { id: true, userId: true, user: { select: { id: true, name: true, image: true } } } } as const;
+const CUSTOMER_OWNER = { select: { id: true, userId: true, address: true, phone: true, user: { select: { id: true, name: true, image: true } } } } as const;
+
 export async function POST(request: Request) {
   const session = await auth();
   if (!session || !session.user) {
@@ -16,8 +34,11 @@ export async function POST(request: Request) {
   const body = await request.json();
   const { categoryId, address, description, dateWindow, budget, isUrgent, timeOfDay, photoUrls, providerId } = body;
 
+  // Explicit select (migration safety): a full row would read the 20261227
+  // stripeCustomerId column and P2022 on a DB that hasn't run it.
   const customer = await prisma.customerProfile.findUnique({
     where: { userId: (session.user as any).id },
+    select: { id: true, userId: true },
   });
 
   if (!customer) {
@@ -200,14 +221,16 @@ export async function GET(request: Request) {
 
     // Never `include: { user: true }` on cross-party reads — that serializes
     // the full User row (password hash, email) into the JSON response.
-    const req = await prisma.serviceRequest.findUnique({
+    // Contact details only for the owner / admin (see CUSTOMER_PUBLIC).
+    const isOwnerOrAdmin = role === 'ADMIN' || header.customer?.userId === userId;
+    const req: any = await prisma.serviceRequest.findUnique({
       where: { id },
       include: {
         category: true,
-        customer: { include: { user: { select: { id: true, name: true, image: true } } } },
+        customer: isOwnerOrAdmin ? CUSTOMER_OWNER : CUSTOMER_PUBLIC,
         quotes: {
           include: {
-            provider: { include: { user: { select: { id: true, name: true, image: true } }, categories: true } },
+            provider: PROVIDER_PUBLIC,
             booking: { select: { id: true } },
           },
           orderBy: { createdAt: 'asc' },
@@ -251,6 +274,7 @@ export async function GET(request: Request) {
   if (role === 'CUSTOMER') {
     const customer = await prisma.customerProfile.findUnique({
       where: { userId },
+      select: { id: true },
     });
     if (!customer) return NextResponse.json([]);
     
@@ -263,7 +287,7 @@ export async function GET(request: Request) {
   } else if (role === 'PROVIDER') {
     const provider = await prisma.providerProfile.findUnique({
       where: { userId },
-      include: { categories: true },
+      select: { id: true, categories: { select: { id: true } } },
     });
     if (!provider) return NextResponse.json([]);
 
@@ -280,7 +304,7 @@ export async function GET(request: Request) {
     };
     const PROVIDER_LIST_INCLUDE = {
       category: true,
-      customer: { include: { user: { select: { id: true, name: true, image: true } } } },
+      customer: CUSTOMER_PUBLIC,
     } as const;
 
     const requests = await prisma.serviceRequest.findMany({

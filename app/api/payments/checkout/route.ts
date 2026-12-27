@@ -1,108 +1,43 @@
 import { NextResponse } from 'next/server';
-import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
-import { stripe } from '@/lib/stripe';
-import { isColumnError } from '@/lib/prisma-errors';
-import { DEPOSIT_RATE, PLATFORM_FEE_RATE } from '@/lib/fees';
+import { startCheckout } from '@/lib/booking-lifecycle';
 
 export const dynamic = 'force-dynamic';
 
+// POST /api/payments/checkout — customer only, ownership checked in the
+// lifecycle module.
+//
+// Body:     { bookingId: string }
+// Response: 200 { url: string, kind: 'hold' | 'final', sessionId: string }
+//           4xx/5xx { error: string, code: string }
+//
+// kind 'hold'  — Payment PENDING: Stripe Checkout that AUTHORISES (does not
+//                charge) holdAmount(price) = 15% of the price and saves the
+//                card. Confirmed by the webhook → Payment DEPOSIT_HELD.
+// kind 'final' — Payment PAYMENT_FAILED (the off-session completion charge was
+//                declined, or a legacy booking has no saved card): Stripe
+//                Checkout for the amount still due. Webhook → Payment PAID.
+// An open session for the same amount is reused, so double clicks never
+// create two holds.
 export async function POST(request: Request) {
   const session = await auth();
-  if (!session?.user || (session.user as any).role !== 'CUSTOMER') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if ((session.user as any).role !== 'CUSTOMER') {
+    return NextResponse.json({ error: 'Only the customer can pay for a booking.' }, { status: 403 });
   }
 
-  const { bookingId } = await request.json();
-  if (!bookingId) return NextResponse.json({ error: 'bookingId required' }, { status: 400 });
+  const body = await request.json().catch(() => ({} as any));
+  const bookingId = typeof body?.bookingId === 'string' ? body.bookingId : '';
+  if (!bookingId) return NextResponse.json({ error: 'bookingId required', code: 'BAD_REQUEST' }, { status: 400 });
 
-  // `stripeAccountId` / `stripeOnboarded` were added in migration 20260417.
-  // If an environment is running this deploy before that migration lands,
-  // Prisma throws P2022 from the `provider.select` below. Degrade to a 503
-  // with a clear message instead of a bare 500.
-  let booking;
+  const origin = request.headers.get('origin') ?? process.env.NEXTAUTH_URL ?? new URL(request.url).origin;
+
   try {
-    booking = await prisma.booking.findUnique({
-      where: { id: bookingId },
-      include: {
-        customer: { include: { user: { select: { email: true, name: true } } } },
-        provider: { select: { id: true, stripeAccountId: true, stripeOnboarded: true } },
-        quote: { include: { request: { include: { category: true } } } },
-        payment: true,
-      },
-    });
+    const r = await startCheckout(bookingId, { userId: (session.user as any).id, role: 'CUSTOMER' }, origin);
+    if (r.ok === false) return NextResponse.json({ error: r.error, code: r.code }, { status: r.status });
+    return NextResponse.json({ url: r.url, kind: r.kind, sessionId: r.sessionId });
   } catch (err) {
-    if (isColumnError(err)) {
-      console.error('[payments/checkout] stripe columns missing — migration pending:', err);
-      return NextResponse.json(
-        { error: 'Payments are being configured — please try again in a few minutes.' },
-        { status: 503 },
-      );
-    }
-    throw err;
+    console.error('[payments/checkout] unhandled:', err);
+    return NextResponse.json({ error: 'Something went wrong on our side. Please try again.', code: 'INTERNAL' }, { status: 500 });
   }
-
-  if (!booking) return NextResponse.json({ error: 'Booking not found' }, { status: 404 });
-  if (booking.customer.userId !== (session.user as any).id) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
-  if (booking.payment?.status === 'DEPOSIT_HELD' || booking.payment?.status === 'PAID') {
-    return NextResponse.json({ error: 'Already paid' }, { status: 400 });
-  }
-  if (!booking.provider.stripeOnboarded || !booking.provider.stripeAccountId) {
-    return NextResponse.json({ error: 'Provider has not set up payouts yet.' }, { status: 400 });
-  }
-
-  const depositAmount = Math.round(booking.totalAmount * DEPOSIT_RATE * 100);      // cents
-  const platformFee = Math.round(booking.totalAmount * PLATFORM_FEE_RATE * 100);   // cents
-  const serviceName = booking.quote?.request?.category?.name ?? 'Service';
-  const origin = request.headers.get('origin') ?? process.env.NEXTAUTH_URL ?? '';
-
-  const checkoutSession = await stripe.checkout.sessions.create({
-    mode: 'payment',
-    payment_method_types: ['card'],
-    line_items: [
-      {
-        price_data: {
-          currency: 'eur',
-          unit_amount: depositAmount,
-          product_data: {
-            name: `Booking deposit — ${serviceName}`,
-            description: '20% deposit to confirm your booking. Remaining balance due on completion.',
-          },
-        },
-        quantity: 1,
-      },
-    ],
-    payment_intent_data: {
-      application_fee_amount: platformFee,
-      transfer_data: { destination: booking.provider.stripeAccountId },
-      metadata: { bookingId, platformFee: String(platformFee) },
-    },
-    customer_email: booking.customer.user.email,
-    metadata: { bookingId },
-    success_url: `${origin}/bookings/${bookingId}?payment=success`,
-    cancel_url: `${origin}/bookings/${bookingId}?payment=canceled`,
-  });
-
-  // Upsert the Payment record so the UI knows a checkout is in flight
-  await prisma.payment.upsert({
-    where: { bookingId },
-    update: {
-      stripeSessionId: checkoutSession.id,
-      depositAmount: booking.totalAmount * DEPOSIT_RATE,
-      platformFee: booking.totalAmount * PLATFORM_FEE_RATE,
-      status: 'PENDING',
-    },
-    create: {
-      bookingId,
-      amount: booking.totalAmount,
-      depositAmount: booking.totalAmount * DEPOSIT_RATE,
-      platformFee: booking.totalAmount * PLATFORM_FEE_RATE,
-      status: 'PENDING',
-      stripeSessionId: checkoutSession.id,
-    },
-  });
-
-  return NextResponse.json({ url: checkoutSession.url });
 }

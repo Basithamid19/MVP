@@ -11,6 +11,11 @@
 //   SUPABASE_STORAGE_BUCKET    optional; defaults to 'uploads'
 const DEFAULT_BUCKET = 'uploads';
 
+/** True when Supabase Storage credentials are present (read at call time). */
+export function isStorageConfigured(): boolean {
+  return !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+}
+
 /**
  * Uploads bytes to Supabase Storage and returns the public object URL.
  * Returns null when storage isn't configured or the upload failed (logged) —

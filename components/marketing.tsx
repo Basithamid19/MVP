@@ -19,11 +19,17 @@ export interface Stat {
   label: string;
 }
 
+/* Column class per stat count — written out in full so Tailwind sees them.
+   Stats are real (lib/public-stats.ts) and a stat with no data is omitted, so
+   the band may hold 1–3 items. */
+const STATS_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' };
+
 export function StatsBand({ stats }: { stats: Stat[] }) {
+  if (stats.length === 0) return null;
   return (
     <section className="py-10 sm:py-14 bg-card border-y border-border-dim">
       <div className="max-w-3xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-3 gap-4 sm:gap-8 text-center">
+        <div className={`grid ${STATS_COLS[stats.length] ?? 'grid-cols-3'} gap-4 sm:gap-8 text-center`}>
           {stats.map(({ value, label }) => (
             <div key={label} className="min-w-0">
               <p className="text-2xl sm:text-3xl font-bold text-brand">{value}</p>

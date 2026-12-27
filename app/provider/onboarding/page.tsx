@@ -5,11 +5,12 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft, ArrowRight, Check, CheckCircle2,
-  Camera, Shield, Upload, X,
+  Camera, FileText, Loader2, Shield, Upload, X,
 } from 'lucide-react';
 import { Button, buttonVariants, Input } from '@/components/ui';
 import { WizardStepper } from '@/components/WizardStepper';
 import { useTranslation } from '@/lib/i18n';
+import { uploadError } from '@/lib/i18n/server-message';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -46,22 +47,35 @@ export default function OnboardingPage() {
   const [businessType, setBusinessType] = useState('sole_trader');
   const [companyName, setCompanyName] = useState('');
   const [vatNumber, setVatNumber] = useState('');
-  const [docs, setDocs] = useState<Record<string, { file: File; preview: string; uploaded: boolean; url: string }>>({});
+  // A document entry exists while its upload runs and stays only once the
+  // server stored it; the thumbnail is the stored URL, never a local preview.
+  const [docs, setDocs] = useState<Record<string, { name: string; isImage: boolean; uploaded: boolean; url: string }>>({});
+  const [docErrors, setDocErrors] = useState<Record<string, string>>({});
   const [selfie, setSelfie] = useState<{ file: File; preview: string } | null>(null);
   const selfieRef = useRef<HTMLInputElement>(null);
 
   const handleDocSelect = async (docType: string, file: File) => {
-    const preview = URL.createObjectURL(file);
-    setDocs(prev => ({ ...prev, [docType]: { file, preview, uploaded: false, url: '' } }));
+    setDocErrors(prev => { const n = { ...prev }; delete n[docType]; return n; });
+    setDocs(prev => ({ ...prev, [docType]: { name: file.name, isImage: file.type.startsWith('image/'), uploaded: false, url: '' } }));
+    const fail = (msg: string) => {
+      // No entry, no URL on failure (503 STORAGE_NOT_CONFIGURED, 502
+      // UPLOAD_FAILED, 413, 415, network) — the reason shows under the slot.
+      setDocs(prev => { const n = { ...prev }; delete n[docType]; return n; });
+      setDocErrors(prev => ({ ...prev, [docType]: msg }));
+    };
     const fd = new FormData();
     fd.append('file', file);
     try {
       const res = await fetch('/api/uploads', { method: 'POST', body: fd });
-      if (res.ok) {
-        const data = await res.json();
-        setDocs(prev => ({ ...prev, [docType]: { ...prev[docType], uploaded: true, url: data.url } }));
+      const data = await res.json().catch(() => ({} as any));
+      if (res.ok && typeof data?.url === 'string' && /^https?:\/\//.test(data.url)) {
+        setDocs(prev => (prev[docType] ? { ...prev, [docType]: { ...prev[docType], uploaded: true, url: data.url } } : prev));
+      } else {
+        fail(uploadError(t, res.status, data));
       }
-    } catch {}
+    } catch {
+      fail(t.common.networkError);
+    }
   };
 
   const handleSelfieSelect = (file: File) => {
@@ -80,10 +94,15 @@ export default function OnboardingPage() {
         const fd = new FormData();
         fd.append('file', selfie.file);
         const res = await fetch('/api/uploads', { method: 'POST', body: fd });
-        if (res.ok) {
-          const data = await res.json();
-          selfieUrl = data.url;
+        const data = await res.json().catch(() => ({} as any));
+        if (!res.ok || typeof data?.url !== 'string' || !/^https?:\/\//.test(data.url)) {
+          // Don't submit without the selfie the pro took, and don't keep
+          // showing it as if it were saved: say why and let them retake it.
+          setSelfie(null);
+          setFinishError(uploadError(t, res.status, data));
+          return;
         }
+        selfieUrl = data.url;
       }
 
       // Build document list for verification records
@@ -290,11 +309,15 @@ export default function OnboardingPage() {
 
                     {uploaded ? (
                       <div className="flex items-center gap-3">
-                        <div className="w-16 h-12 rounded-input overflow-hidden border border-border shrink-0">
-                          <img src={uploaded.preview} alt={doc.label} className="w-full h-full object-cover" />
+                        <div className="w-16 h-12 rounded-input overflow-hidden border border-border shrink-0 bg-surface-alt flex items-center justify-center">
+                          {!uploaded.uploaded
+                            ? <Loader2 className="w-4 h-4 animate-spin text-ink-dim" />
+                            : uploaded.isImage
+                              ? <img src={uploaded.url} alt={doc.label} className="w-full h-full object-cover" />
+                              : <FileText className="w-4 h-4 text-ink-dim" />}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-xs font-bold text-ink-sub truncate">{uploaded.file.name}</p>
+                          <p className="text-xs font-bold text-ink-sub truncate">{uploaded.name}</p>
                           <p className="text-3xs text-ink-dim">{uploaded.uploaded ? t.onboarding.uploadedCheck : t.onboarding.uploading}</p>
                         </div>
                         <button
@@ -320,6 +343,9 @@ export default function OnboardingPage() {
                         >
                           <Upload className="w-4 h-4" /> {t.onboarding.uploadFile}
                         </button>
+                        {docErrors[doc.id] && (
+                          <p role="alert" className="text-xs text-danger mt-2">{docErrors[doc.id]}</p>
+                        )}
                       </>
                     )}
                   </div>

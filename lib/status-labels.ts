@@ -26,13 +26,20 @@ export const BOOKING_STATUS: Record<string, StatusInfo> = {
   CANCELED:    { label: 'Canceled',    cls: 'bg-danger-surface text-danger' },
 };
 
+// Payment.status vocabulary: lib/payment-status.ts. PROCESSING is legacy (the
+// pre-20261227 completion code wrote it; nothing writes it now) but old rows
+// still carry it, so it keeps a label for display.
 export const PAYMENT_STATUS: Record<string, StatusInfo> = {
-  PENDING:        { label: 'Deposit required',   cls: 'bg-caution-surface text-caution' },
-  DEPOSIT_HELD:   { label: 'Deposit held',       cls: 'bg-info-surface text-info' },
-  PROCESSING:     { label: 'Processing',         cls: 'bg-info-surface text-info' },
-  PAID:           { label: 'Paid',               cls: 'bg-trust-surface text-trust' },
-  REFUNDED:       { label: 'Refunded',           cls: 'bg-surface-alt text-ink-sub' },
-  PARTIAL_REFUND: { label: 'Partially refunded', cls: 'bg-surface-alt text-ink-sub' },
+  PENDING:          { label: 'Card hold required', cls: 'bg-caution-surface text-caution' },
+  DEPOSIT_HELD:     { label: 'Booking secured',    cls: 'bg-info-surface text-info' },
+  PROCESSING:       { label: 'Processing',         cls: 'bg-info-surface text-info' },
+  PAID:             { label: 'Paid',               cls: 'bg-trust-surface text-trust' },
+  PAYMENT_FAILED:   { label: 'Payment needed',     cls: 'bg-danger-surface text-danger' },
+  RELEASED:         { label: 'Hold released',      cls: 'bg-surface-alt text-ink-sub' },
+  CANCELLATION_FEE: { label: 'Cancellation fee',   cls: 'bg-caution-surface text-caution' },
+  ACTION_REQUIRED:  { label: 'Under review',       cls: 'bg-caution-surface text-caution' },
+  REFUNDED:         { label: 'Refunded',           cls: 'bg-surface-alt text-ink-sub' },
+  PARTIAL_REFUND:   { label: 'Partially refunded', cls: 'bg-surface-alt text-ink-sub' },
 };
 
 export function requestStatus(status: string): StatusInfo {

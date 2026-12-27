@@ -8,8 +8,9 @@ import {
 } from 'lucide-react';
 import { TIME_OF_DAY_LABELS } from '@/lib/time';
 import { useTranslation } from '@/lib/i18n';
+import { serverError } from '@/lib/i18n/server-message';
 import {
-  Button, buttonVariants, Card, Input, PageHeader, SectionHeader,
+  Alert, Button, buttonVariants, Card, Input, PageHeader, SectionHeader,
   StatusBadge, Textarea, useToast,
 } from '@/components/ui';
 import { cn } from '@/lib/utils';
@@ -25,6 +26,8 @@ export default function QuoteBuilderPage() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  // 403 codes from POST /api/quotes that need the pro to do something first.
+  const [blocked, setBlocked] = useState<'PROVIDER_NOT_VERIFIED' | 'PROVIDER_PAYOUTS_NOT_READY' | null>(null);
 
   const [basePrice, setBasePrice] = useState('');
   const [estimatedHours, setEstimatedHours] = useState('');
@@ -81,7 +84,12 @@ export default function QuoteBuilderPage() {
         setSubmitted(true);
       } else {
         const d = await res.json().catch(() => ({} as any));
-        toast.error(d.error ?? t.quoteBuilder.sendFailed);
+        if (d.code === 'PROVIDER_NOT_VERIFIED' || d.code === 'PROVIDER_PAYOUTS_NOT_READY') {
+          setBlocked(d.code);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          toast.error(serverError(t, d, t.quoteBuilder.sendFailed));
+        }
       }
     } catch {
       toast.error(t.common.networkError);
@@ -140,6 +148,23 @@ export default function QuoteBuilderPage() {
       />
 
       <div className="space-y-5">
+
+        {blocked && (
+          <Alert
+            variant="caution"
+            title={blocked === 'PROVIDER_NOT_VERIFIED' ? t.quoteBuilder.notVerifiedTitle : t.quoteBuilder.payoutsTitle}
+            action={
+              <Link
+                href={blocked === 'PROVIDER_NOT_VERIFIED' ? '/provider/verification' : '/provider/earnings'}
+                className={buttonVariants({ variant: 'primary', size: 'sm' })}
+              >
+                {blocked === 'PROVIDER_NOT_VERIFIED' ? t.quoteBuilder.goToVerification : t.quoteBuilder.goToPayouts}
+              </Link>
+            }
+          >
+            {blocked === 'PROVIDER_NOT_VERIFIED' ? t.quoteBuilder.notVerifiedBody : t.quoteBuilder.payoutsBody}
+          </Alert>
+        )}
 
         {/* ── The request (quiet context) ── */}
         {request && (

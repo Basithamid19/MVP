@@ -28,15 +28,15 @@ const TOPICS: Topic[] = [
     faqs: [
       {
         q: 'How do I book a professional?',
-        a: 'Browse verified professionals, view their profiles and reviews, then click "Book" to send a booking request. The pro will confirm within a few hours. You can also post a request and let pros come to you.',
+        a: 'Browse verified professionals, view their profiles and reviews, then send a request to the pro you like — or post a request and let pros send you quotes. When you accept a quote, we place a temporary hold of 15% of the price on your card to secure the booking.',
       },
       {
-        q: 'Can I reschedule or cancel a booking?',
-        a: 'Yes. Open the booking from your dashboard and select "Reschedule" or "Cancel". Cancellations made more than 24 hours before the appointment are free. Late cancellations may incur a small fee.',
+        q: 'Can I cancel a booking?',
+        a: 'Yes, until the job starts: open the booking and select "Cancel". If you cancel 24 hours or more before the scheduled time, the hold is released and you pay nothing. If you cancel later, the hold amount is paid to the pro as compensation. Rescheduling isn\'t available in the app yet — to move a booking, cancel it (free 24 hours or more before) and book a new time.',
       },
       {
         q: 'What happens if the pro doesn\'t show up?',
-        a: 'If a professional misses an appointment without notice, contact support immediately. We\'ll arrange a replacement pro as quickly as possible and you won\'t be charged for the missed visit.',
+        a: 'If the pro hasn\'t arrived 30 minutes after the scheduled time, you can report a no-show from the booking page. The hold on your card is released in full and you are not charged. You can then book another pro.',
       },
     ],
   },
@@ -44,19 +44,19 @@ const TOPICS: Topic[] = [
     id: 'payments',
     icon: CreditCard,
     title: 'Payments & refunds',
-    desc: 'Billing questions, refund policy, and the 30-day guarantee.',
+    desc: 'When you are charged, cancellations, and refunds.',
     faqs: [
       {
         q: 'When am I charged?',
-        a: 'Payment is captured after the job is marked complete by the professional. You\'ll receive a receipt by email. We accept all major credit and debit cards.',
+        a: 'At booking we place a temporary hold of 15% of the price on your card to secure the booking — nothing is charged yet. When the pro marks the job done, you confirm it (or it is confirmed automatically within 3 days if you don\'t respond). You\'re then charged the full amount (price + 15% service fee) and the hold is released. Payments are processed by Stripe, a licensed payment provider.',
       },
       {
-        q: 'What is the 30-day guarantee?',
-        a: 'If you\'re not satisfied with a completed job, contact us within 30 days. We\'ll arrange a free return visit from the same pro, or a full refund if the issue can\'t be resolved.',
+        q: 'What is the 15% service fee?',
+        a: 'It is Aladdin\'s fee for running the marketplace, paid by the customer on top of the pro\'s price and shown before you book. Pros keep 100% of their price.',
       },
       {
-        q: 'How do I request a refund?',
-        a: 'Email support@aladdin.lt with your booking reference and a brief description of the issue. Our team will respond within 1 business day and process eligible refunds within 5–7 business days.',
+        q: 'Something went wrong with my job. What can I do?',
+        a: 'Report a problem from the booking page before you confirm the job is complete. You are not charged while our team reviews it with you and the pro. Depending on the outcome, you are charged in full, charged a reduced amount, or the hold is released or the payment refunded. Refunds go back to your original payment method through Stripe.',
       },
     ],
   },
@@ -84,15 +84,15 @@ const TOPICS: Topic[] = [
     faqs: [
       {
         q: 'How do I join as a professional?',
-        a: 'Visit our For Professionals page and create an account. You\'ll need to complete identity verification and set up your profile before you can receive leads.',
+        a: 'Visit our For Professionals page and create an account. Upload your ID and a selfie for our team to review — only verified pros appear in search and can send quotes. To get paid, connect a Stripe account from your Earnings page.',
       },
       {
         q: 'When and how do I get paid?',
-        a: 'Payouts are processed every Monday via SEPA bank transfer for all jobs completed the previous week. You can track earnings in your Pro Dashboard.',
+        a: 'When a job is confirmed complete, the customer is charged and your price is paid to your connected Stripe account. Stripe pays it out to your bank account on your Stripe payout schedule. You can track earnings in your Pro Dashboard.',
       },
       {
         q: 'What is the platform fee?',
-        a: 'Aladdin charges a 12% service fee on each completed job. There are no monthly fees, no lead purchase fees, and no setup costs.',
+        a: 'You keep 100% of your price. Aladdin\'s 15% service fee is paid by the customer. There are no monthly fees, no lead purchase fees, and no setup costs.',
       },
     ],
   },
@@ -104,7 +104,7 @@ const TOPICS: Topic[] = [
     faqs: [
       {
         q: 'How are professionals verified?',
-        a: 'Every pro on Aladdin completes an ID verification and background check before being listed. Verified pros display a badge on their profile. We also review and action all reports from customers.',
+        a: 'Every pro uploads an ID document and a selfie, which our team reviews. Only verified pros appear in search and can send quotes, and they display a verified badge on their profile. We also review every report from customers.',
       },
       {
         q: 'What should I do if I feel unsafe?',
@@ -213,7 +213,7 @@ export default function SupportPage() {
             </div>
             <h2 className="text-2xl font-bold tracking-tight text-ink mb-2">Still need help?</h2>
             <p className="text-ink-sub text-sm leading-relaxed mb-6 max-w-xs mx-auto">
-              Our support team is available Monday–Friday, 9am–6pm. We typically respond within a few hours.
+              Email our support team and we&apos;ll get back to you as soon as we can.
             </p>
             <a
               href="mailto:support@aladdin.lt"

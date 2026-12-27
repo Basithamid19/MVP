@@ -10,6 +10,7 @@ import type { BadgeVariant } from '@/components/ui';
 import { cn } from '@/lib/utils';
 import { useLocale, useTranslation } from '@/lib/i18n';
 import type { Dictionary, Locale } from '@/lib/i18n/types';
+import { serverError } from '@/lib/i18n/server-message';
 
 /* ─── OfferCard ──────────────────────────────────────────────────────────────
  * The negotiation happens INSIDE the conversation: every offer / counter /
@@ -253,10 +254,18 @@ export function OfferCard({
 
       if (!res.ok) {
         // Availability conflicts on accept have a code we have real copy for;
-        // anything else surfaces the server's own message inside the card so
-        // the reason stays next to the offer it's about.
+        // payment-readiness codes (409 on accept) are worded for whoever is
+        // looking; anything else is localised from `code` with the server's
+        // own message as fallback, inside the card next to the offer.
         const mapped = data?.errorCode ? AVAILABILITY_ERROR_KEYS[data.errorCode] : undefined;
-        setCardError(mapped ? t.quoteInbox[mapped] : (data?.error ?? s.actionFailed));
+        const readiness = viewerSide === 'provider'
+          ? { PROVIDER_NOT_VERIFIED: t.quoteBuilder.notVerifiedBody, PROVIDER_PAYOUTS_NOT_READY: t.quoteBuilder.payoutsBody }
+          : {
+              PROVIDER_NOT_VERIFIED: t.serverMessages.context.proUnavailable,
+              PROVIDER_PAYOUTS_NOT_READY: t.serverMessages.context.proUnavailable,
+              PROVIDER_NOT_FOUND: t.serverMessages.context.proUnavailable,
+            };
+        setCardError(mapped ? t.quoteInbox[mapped] : serverError(t, data, s.actionFailed, readiness));
         onActed?.();
         return null;
       }

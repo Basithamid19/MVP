@@ -99,8 +99,9 @@ export function AnalyticsModule() {
     setSeedMsg(null);
     try {
       const r = await fetch('/api/admin/seed', { method: 'POST' });
-      const d = await r.json();
-      setSeedMsg(d.message ?? 'Done');
+      const d = await r.json().catch(() => ({}));
+      // A refusal (403 in production without ALLOW_DEMO_SEED) must not read as "Done".
+      setSeedMsg(r.ok ? (d.message ?? 'Done') : (d.error ?? `Seed failed (HTTP ${r.status}).`));
       load();
     } catch {
       setSeedMsg('Seed failed — check server logs.');
@@ -147,14 +148,16 @@ export function AnalyticsModule() {
     pendingCount > 0 && { label: `${pendingCount} provider${pendingCount > 1 ? 's' : ''} awaiting approval`, tone: 'text-caution', bg: 'bg-caution-surface', icon: ShieldCheck },
     canceledCount > 0 && { label: `${canceledCount} cancelled booking${canceledCount > 1 ? 's' : ''} to review`, tone: 'text-danger', bg: 'bg-danger-surface', icon: AlertTriangle },
     cancellationRate > 15 && { label: `Cancellation rate at ${cancellationRate}% — above threshold`, tone: 'text-danger', bg: 'bg-danger-surface', icon: XCircle },
-    (s.quoteRate ?? 0) < 30 && (s.totalRequests ?? 0) > 0 && { label: `Quote rate low at ${s.quoteRate}% — supply may be thin`, tone: 'text-caution', bg: 'bg-caution-surface', icon: MessageSquare },
+    (s.quoteRate ?? 0) < 30 && (s.totalRequests ?? 0) > 0 && { label: `Request → booking conversion low at ${s.quoteRate}% — supply may be thin`, tone: 'text-caution', bg: 'bg-caution-surface', icon: MessageSquare },
   ].filter(Boolean) as { label: string; tone: string; bg: string; icon: React.ElementType }[];
 
   const primaryKpis = [
     { label: 'Requests',   value: s.totalRequests ?? 0,            icon: Package,       iconClassName: 'bg-info-surface text-info' },
     { label: 'GMV',        value: `€${(s.gmv ?? 0).toFixed(0)}`,   icon: DollarSign,    iconClassName: 'bg-trust-surface text-trust' },
-    { label: 'Conversion', value: `${s.conversionRate ?? 0}%`,     icon: TrendingUp,    iconClassName: 'bg-brand-muted text-brand' },
-    { label: 'Quote Rate', value: `${s.quoteRate ?? 0}%`,          icon: MessageSquare, iconClassName: 'bg-caution-surface text-caution' },
+    // Labels describe what /api/admin actually computes: `quoteRate` is
+    // bookings ÷ requests and `conversionRate` is completed bookings ÷ requests.
+    { label: 'Request → completed', value: `${s.conversionRate ?? 0}%`, icon: TrendingUp,    iconClassName: 'bg-brand-muted text-brand' },
+    { label: 'Request → booking',   value: `${s.quoteRate ?? 0}%`,      icon: MessageSquare, iconClassName: 'bg-caution-surface text-caution' },
   ];
 
   const secondaryKpis = [

@@ -114,13 +114,18 @@ export default function ProviderProfileClient({
     .filter((n) => !isNaN(n) && n > 0);
   const fromPrice = offeringPrices.length ? Math.min(...offeringPrices) : null;
 
+  // _count.reviews counts VISIBLE reviews only (server select), matching the
+  // public /api/reviews list and ratingAvg (lib/reviews.ts).
   const reviewCount = provider._count?.reviews ?? reviews.length;
+  // No visible reviews → no star rating (ratingAvg is 0, not a score).
+  const hasReviews = reviewCount > 0;
+  const ratingLabel = hasReviews ? provider.ratingAvg.toFixed(1) : t.meetPros.noReviewsYet;
 
   // One stat set, one label set — rendered once for every breakpoint.
   const heroStats = [
-    { label: t.providerProfile.statResponse,  value: provider.responseTime,                                            icon: Clock },
+    { label: t.providerProfile.statResponse,  value: provider.responseTime || '—',                                     icon: Clock },
     { label: t.providerProfile.statLanguages, value: provider.languages?.length ? provider.languages.join(', ') : '—', icon: Languages },
-    { label: t.providerProfile.statJobsDone,  value: `${provider.completedJobs}+`,                                     icon: CheckCircle2 },
+    { label: t.providerProfile.statJobsDone,  value: String(provider.completedJobs ?? 0),                              icon: CheckCircle2 },
   ];
 
   const bioText = provider.bio && provider.bio.trim().length > 0
@@ -226,10 +231,12 @@ export default function ProviderProfileClient({
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:gap-4">
                 <div className="flex items-center gap-1 text-brand">
                   <Star className="w-4 h-4 fill-current" />
-                  <span className="text-ink font-bold text-sm">{provider.ratingAvg.toFixed(1)}</span>
-                  <span className="text-ink-dim text-2xs sm:text-sm font-medium ml-0.5">
-                    ({reviewCount} {t.meetPros.reviews})
-                  </span>
+                  <span className="text-ink font-bold text-sm">{ratingLabel}</span>
+                  {hasReviews && (
+                    <span className="text-ink-dim text-2xs sm:text-sm font-medium ml-0.5">
+                      ({reviewCount} {t.meetPros.reviews})
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-1 text-ink-dim text-2xs sm:text-sm font-medium">
                   <MapPin className="w-3.5 h-3.5" />
@@ -298,7 +305,8 @@ export default function ProviderProfileClient({
               {/* Chat entry removed: messaging only unlocks after a booking is
                   confirmed (deposit paid) — see lib/chat-access.ts. */}
 
-              {/* Reassurance — response time + verification, then guarantees */}
+              {/* Reassurance — response time + verification, then how payment,
+                  cancellation and problems actually work (payments spec). */}
               <div className="mt-4 pt-4 border-t border-border-dim space-y-2.5">
                 <div className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-ink-sub">
                   <span className="w-5 h-5 rounded-full bg-surface-alt flex items-center justify-center shrink-0">
@@ -306,7 +314,7 @@ export default function ProviderProfileClient({
                   </span>
                   <span className="min-w-0">
                     {t.providerProfile.responseTime}
-                    <span className="text-ink font-bold"> · {provider.responseTime}</span>
+                    <span className="text-ink font-bold"> · {provider.responseTime || '—'}</span>
                   </span>
                 </div>
                 {provider.isVerified && (
@@ -317,7 +325,7 @@ export default function ProviderProfileClient({
                     {t.providerProfile.idVerified}
                   </div>
                 )}
-                {[t.providerProfile.noUpfrontPayment, t.providerProfile.freeCancellation, t.providerProfile.aladdinGuarantee].map(item => (
+                {[t.providerProfile.chargedAfterCompletion, t.providerProfile.freeCancellation24h, t.providerProfile.problemsReviewed].map(item => (
                   <div key={item} className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-ink-sub">
                     <span className="w-5 h-5 rounded-full bg-trust-surface flex items-center justify-center shrink-0">
                       <CheckCircle2 className="w-3 h-3 text-trust" />
@@ -337,10 +345,12 @@ export default function ProviderProfileClient({
                     />
                   ))}
                 </div>
-                <span className="text-sm font-bold text-ink">{provider.ratingAvg.toFixed(1)}</span>
-                <span className="text-2xs sm:text-xs text-ink-dim font-medium">
-                  {reviewCount} {t.meetPros.reviews}
-                </span>
+                <span className="text-sm font-bold text-ink">{ratingLabel}</span>
+                {hasReviews && (
+                  <span className="text-2xs sm:text-xs text-ink-dim font-medium">
+                    {reviewCount} {t.meetPros.reviews}
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -526,8 +536,8 @@ export default function ProviderProfileClient({
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Star className="w-4 h-4 text-brand fill-current" />
-                  <span className="font-bold text-sm">{provider.ratingAvg.toFixed(1)}</span>
-                  <span className="text-xs sm:text-sm text-ink-dim">({reviews.length})</span>
+                  <span className="font-bold text-sm">{ratingLabel}</span>
+                  {hasReviews && <span className="text-xs sm:text-sm text-ink-dim">({reviewCount})</span>}
                 </div>
               </div>
 

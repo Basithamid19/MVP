@@ -37,13 +37,15 @@ export default function PerformancePage() {
         const bkArr = Array.isArray(bks) ? bks : [];
         setBookings(bkArr);
         const provId = prof?.id;
-        if (provId) {
-          fetch(`/api/reviews?providerId=${provId}`)
-            .then(r => r.json())
-            .then(d => { if (Array.isArray(d)) setReviews(d); })
-            .catch(() => {});
-        }
-        setLoading(false);
+        // Reviews are part of the first paint: the rating and standing badge
+        // depend on them (a stored ratingAvg with no visible reviews is not a
+        // rating), so don't flash "New Pro" before they arrive.
+        if (!provId) { setLoading(false); return; }
+        return fetch(`/api/reviews?providerId=${provId}`)
+          .then(r => r.json())
+          .then(d => { if (Array.isArray(d)) setReviews(d); })
+          .catch(() => {})
+          .finally(() => setLoading(false));
       }).catch(() => setLoading(false));
     }
   }, [status]);
@@ -56,14 +58,24 @@ export default function PerformancePage() {
     </div>
   );
 
+  // Rates are computed over RESOLVED bookings only (completed + canceled).
+  // The old denominator was every booking, so upcoming/in-progress jobs
+  // dragged the completion rate down, and a brand-new pro showed "100%".
   const completed = bookings.filter(b => b.status === 'COMPLETED');
   const canceled = bookings.filter(b => b.status === 'CANCELED');
-  const total = bookings.length;
+  const resolved = completed.length + canceled.length;
 
-  const completionRate = total > 0 ? Math.round((completed.length / total) * 100) : 100;
-  const cancellationRate = total > 0 ? Math.round((canceled.length / total) * 100) : 0;
-  const ratingAvg = profile?.ratingAvg ?? 0;
-  const responseTime = profile?.responseTime ?? 'N/A';
+  // Booking.canceledBy is newer (may be absent on older rows/DBs). When the
+  // API provides it, only cancellations attributable to the pro count against
+  // them; legacy rows without attribution are counted as before.
+  const PRO_CANCEL = new Set(['PROVIDER', 'PROVIDER_NO_SHOW']);
+  const proCanceled = canceled.filter(b => !b.canceledBy || PRO_CANCEL.has(b.canceledBy));
+
+  const completionRate: number | null = resolved > 0 ? Math.round((completed.length / resolved) * 100) : null;
+  const cancellationRate: number | null = resolved > 0 ? Math.round((proCanceled.length / resolved) * 100) : null;
+  const ratingAvg = reviews.length > 0 ? (profile?.ratingAvg ?? 0) : 0;
+  // Self-reported on the profile — shown as stated, not as a measured speed.
+  const responseTime = profile?.responseTime || '—';
 
   // Repeat customers (customers who booked more than once)
   const customerCounts: Record<string, number> = {};
@@ -76,12 +88,13 @@ export default function PerformancePage() {
   }));
   const maxRatingCount = Math.max(...ratingDist.map(r => r.count), 1);
 
-  // Warnings / penalties
+  // Guidance — factual statements about how the platform behaves today. There
+  // is no automated penalty, pause or visibility reduction; don't imply one.
   const warnings: { type: 'warning' | 'info'; message: string }[] = [];
-  if (cancellationRate > 20) warnings.push({ type: 'warning', message: 'High cancellation rate (>20%). Frequent cancellations can reduce your lead visibility.' });
-  if (ratingAvg > 0 && ratingAvg < 4.0) warnings.push({ type: 'warning', message: 'Your rating is below 4.0. Customers with ratings below 3.5 may be temporarily paused.' });
-  if (completionRate < 80) warnings.push({ type: 'warning', message: 'Completion rate below 80%. Completing more jobs improves your ranking.' });
-  if (warnings.length === 0) warnings.push({ type: 'info', message: 'Great work! No active warnings or penalties on your account.' });
+  if (cancellationRate != null && cancellationRate > 20) warnings.push({ type: 'warning', message: `You cancelled ${cancellationRate}% of your finished bookings. When you cancel, the customer's card hold is released in full and you receive nothing for the booking.` });
+  if (ratingAvg > 0 && ratingAvg < 4.0) warnings.push({ type: 'warning', message: 'Your average rating is below 4.0. Your rating is shown on your public profile, and search results are sorted by rating by default.' });
+  if (completionRate != null && completionRate < 80) warnings.push({ type: 'warning', message: 'Fewer than 80% of your finished bookings were completed. Only completed jobs count towards the "jobs done" total on your profile.' });
+  if (warnings.length === 0) warnings.push({ type: 'info', message: 'Nothing needs your attention right now.' });
 
   const statusLabel = ratingAvg >= 4.5 ? 'Top Pro' : ratingAvg >= 4.0 ? 'Good Standing' : ratingAvg > 0 ? 'Needs Improvement' : 'New Pro';
   const statusBadge: BadgeVariant = ratingAvg >= 4.5 ? 'success'
@@ -115,11 +128,11 @@ export default function PerformancePage() {
         <div className="grid grid-cols-2 divide-x divide-border-dim">
           <div className="p-4 sm:p-6">
             <div className="flex items-center gap-1.5 mb-2">
-              <CheckCircle2 className={`w-4 h-4 ${completionRate >= 90 ? 'text-trust' : completionRate >= 70 ? 'text-caution' : 'text-danger'}`} />
+              <CheckCircle2 className={`w-4 h-4 ${completionRate == null ? 'text-ink-dim' : completionRate >= 90 ? 'text-trust' : completionRate >= 70 ? 'text-caution' : 'text-danger'}`} />
               <p className="text-3xs font-bold text-ink-dim uppercase tracking-widest">Completion</p>
             </div>
-            <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mb-2.5 sm:mb-4">{completionRate}%</p>
-            <Gauge value={completionRate} max={100} color={completionRate >= 90 ? 'bg-trust' : 'bg-caution'} />
+            <p className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink mb-2.5 sm:mb-4">{completionRate == null ? '—' : `${completionRate}%`}</p>
+            <Gauge value={completionRate ?? 0} max={100} color={completionRate != null && completionRate >= 90 ? 'bg-trust' : 'bg-caution'} />
           </div>
           <div className="p-4 sm:p-6">
             <div className="flex items-center gap-1.5 mb-2">
@@ -137,10 +150,12 @@ export default function PerformancePage() {
             <Zap className="w-4 h-4 sm:w-5 sm:h-5 text-trust" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm sm:text-base font-semibold text-ink">Response speed</p>
+            <p className="text-sm sm:text-base font-semibold text-ink">Stated response time</p>
             <p className="text-xs sm:text-sm text-ink-sub">{responseTime}</p>
           </div>
-          <StatusBadge variant="success" label="Fast" className="shrink-0" />
+          <Link href="/provider/settings/profile" className="text-xs font-semibold text-brand hover:text-brand-dark shrink-0">
+            Edit
+          </Link>
         </div>
 
         {/* Jobs + Repeat customers */}
@@ -208,7 +223,7 @@ export default function PerformancePage() {
                   {[1,2,3,4,5].map(i => <Star key={i} className={`w-3.5 h-3.5 sm:w-4 sm:h-4 ${i <= r.rating ? 'text-brand fill-brand' : 'text-border'}`} />)}
                   <span className="text-xs text-ink-dim ml-2">{new Date(r.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
                 </div>
-                {r.comment && <p className="text-sm text-ink-sub italic">"{r.comment}"</p>}
+                {r.comment && <p className="text-sm text-ink-sub italic">&ldquo;{r.comment}&rdquo;</p>}
               </div>
             ))}
           </div>

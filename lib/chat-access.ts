@@ -1,12 +1,15 @@
 import prisma from '@/lib/prisma';
 import { isColumnError } from '@/lib/prisma-errors';
+import { CONFIRMED_PAYMENT_STATUSES } from '@/lib/payment-status';
 
 // Chat access policy: a customer and provider may only message each other once
-// a booking between them is CONFIRMED — deposit held (or later: paid /
-// processing / job in progress / completed). Before that, no chat anywhere on
-// the platform. Server-only (imports Prisma).
-
-export const CONFIRMED_PAYMENT_STATUSES = ['DEPOSIT_HELD', 'PAID', 'PROCESSING'];
+// a booking between them is CONFIRMED — fee hold authorised (or later: paid /
+// completion charge pending / job in progress / completed). Before that, no
+// chat anywhere on the platform. Server-only (imports Prisma).
+//
+// The status set lives in lib/payment-status.ts (client-safe); re-exported here
+// so existing server imports keep working.
+export { CONFIRMED_PAYMENT_STATUSES };
 export const ACTIVE_BOOKING_STATUSES = ['IN_PROGRESS', 'COMPLETED'];
 
 // True when the two users (order-independent; one is the customer, one the

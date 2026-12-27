@@ -6,5 +6,8 @@
   "devCommand": "next dev",
   "env": {
     "NEXTAUTH_URL": "https://mvpvilnius.vercel.app"
-  }
+  },
+  "crons": [
+    { "path": "/api/cron/daily", "schedule": "0 6 * * *" }
+  ]
 }

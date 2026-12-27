@@ -71,18 +71,21 @@ Prisma client is a global singleton in `lib/prisma.ts`; always import the defaul
 
 `lib/stripe.ts` exports a **lazy Proxy** around `Stripe` — the client is only constructed on first method call, not at import time. This is deliberate so `next build` works without `STRIPE_SECRET_KEY` set. Don't change it to eager instantiation.
 
-Payment flow:
+Payment flow (Dec 2026; full rules in `lib/booking-lifecycle.ts`, which is the ONLY place booking/payment transitions happen — routes are thin wrappers):
 
-1. Customer accepts a quote → `Booking` created.
-2. `POST /api/payments/checkout` creates a Stripe Checkout Session with `payment_intent_data.transfer_data.destination = provider.stripeAccountId`, a **20% deposit** as the line item, and a **10% platform fee** as `application_fee_amount`. Hard-coded fractions (`0.2`, `0.1`) — if these need to change, they live in `app/api/payments/checkout/route.ts`.
-3. `POST /api/payments/webhook` (Stripe signature-verified) handles `checkout.session.completed`: sets `Payment.status = DEPOSIT_HELD`, unlocks the `ChatThread` (`isLocked: false`), and notifies both parties.
-4. Provider onboarding to Stripe Express is under `app/api/provider/stripe-connect/*`; booking checkout errors out if `provider.stripeOnboarded` is false.
+1. Customer accepts a quote → `Booking` (price = `totalAmount`) + `Payment` PENDING. Quoting requires the provider to be `isVerified && stripeOnboarded`.
+2. `POST /api/payments/checkout` places a **card hold** (manual-capture PaymentIntent, card saved for off-session use) for the hold amount. Destination charge with `on_behalf_of` + `transfer_data.destination` = provider account. Webhook confirms → `Payment.status = DEPOSIT_HELD` ("booking secured"; the name is kept for compatibility) and chat unlocks.
+3. Provider marks the job done (`request_completion`, only after `scheduledAt`). Customer confirms or reports a problem; a daily cron (`/api/cron/daily`, `CRON_SECRET`) auto-confirms after 48h with no open dispute.
+4. On confirmation the **full customer total** (price + customer service fee) is charged off-session and the hold is released. Declines → PAYMENT_FAILED + hosted pay link + daily reminders.
+5. Cancellation/no-show, change orders and disputes all go through the lifecycle module; refunds always use `reverse_transfer` + `refund_application_fee`; any Stripe failure → `ACTION_REQUIRED` + AdminTicket (never fake success).
+
+Money math lives ONLY in `lib/fees.ts` (`CUSTOMER_FEE_RATE` 15% paid by the customer, `PROVIDER_COMMISSION_RATE` 0%, hold = fee amount); never hard-code rates elsewhere. Payment status constants live in `lib/payment-status.ts`. Webhook events are deduplicated via the `StripeEvent` table. Aladdin never holds funds itself — copy must say payments are processed by Stripe, a licensed payment provider.
 
 ### Chat
 
 - Polling-based, not websockets. Clients poll `/api/chat?threadId=…` and `/api/notifications` (see `CustomerLayout.tsx`/`provider/layout.tsx` — 15s interval).
 - All outgoing message content is passed through `redactPII` (`lib/pii-filter.ts`), which strips phone numbers, emails, and off-platform app names (WhatsApp, Telegram, etc.). Do not bypass this for user-generated content.
-- Chat is locked until deposit is paid; the API returns `{ locked: true }` with 403 when a customer tries to message before payment.
+- Free-text chat is locked until the booking is secured (card hold placed); the API returns `{ locked: true }` with 403 before that.
 
 ### Notifications
 

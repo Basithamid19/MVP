@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import MobileNav from '@/components/MobileNav';
 import { useRouter } from 'next/navigation';
@@ -112,41 +112,22 @@ const SERVICE_CARDS: {
 /* Step icons only — the copy comes from the dictionary at render time. */
 const HOW_IT_WORKS_ICONS = [Users, ScrollText, BellRing];
 
-/* Real reviews, real names — portraits are generated from the name via the
- * shared Avatar palette. No stock people anywhere on this page. */
-const TESTIMONIALS = [
-  {
-    quote: 'Found an amazing electrician in just 5 minutes. Everything was clear from the start — price, timing, reviews. Will use again.',
-    name: 'Anna K.', city: 'Vilnius', service: 'Electrical Installation', rating: 5,
-  },
-  {
-    quote: 'The plumber arrived within an hour, fixed the leak, and the price matched the quote exactly. Exactly what I needed.',
-    name: 'Marius T.', city: 'Vilnius', service: 'Plumbing Repair', rating: 5,
-  },
-  {
-    quote: 'Booked a cleaner for my apartment before moving in. She did an incredible job. Aladdin made the whole process effortless.',
-    name: 'Eglė S.', city: 'Vilnius', service: 'Deep Cleaning', rating: 5,
-  },
-  {
-    quote: 'Needed a handyman to mount a TV and some shelves. He was punctual, polite, and left the place spotless.',
-    name: 'Tomas V.', city: 'Vilnius', service: 'Handyman', rating: 5,
-  },
-  {
-    quote: 'The painters transformed our living room in just two days. The attention to detail was fantastic. Highly recommended.',
-    name: 'Laura M.', city: 'Vilnius', service: 'Interior Painting', rating: 5,
-  },
-  {
-    quote: 'Moving is usually a nightmare, but the team we found on Aladdin made it so easy and stress-free.',
-    name: 'Darius K.', city: 'Vilnius', service: 'Moving Help', rating: 5,
-  },
-];
+/* Real customer reviews and the real platform rating are fetched by the RSC
+ * wrapper (app/page.tsx) — visible reviews only, first names only. There are
+ * no hard-coded testimonials or fallback ratings on this page: with too little
+ * genuine feedback the testimonials section and the hero badge don't render. */
+export interface HomeReview {
+  id:       string;
+  quote:    string;
+  name:     string;
+  rating:   number;
+  category: string | null;
+}
 
-/* Faces for the hero social-proof badge — initials avatars, not stock photos. */
-const HERO_FACES = [
-  { name: 'Rūta B.' },
-  { name: 'Tomas J.' },
-  { name: 'Eglė M.' },
-];
+export interface HomeRatingStat {
+  avg:   number;
+  count: number;
+}
 
 /* ─── Trust Carousel ─── */
 
@@ -158,10 +139,10 @@ const TRUST_ICONS = [CheckCircle2, FileText, BadgeCheck, Shield];
 function TrustSlideshow({ overlay = false }: { overlay?: boolean }) {
   const tb = useTranslation().trustBanner;
   const items = [
-    { title: tb.guaranteeTitle, desc: tb.guaranteeDesc },
-    { title: tb.pricingTitle,   desc: tb.pricingDesc   },
-    { title: tb.verifiedTitle,  desc: tb.verifiedDesc  },
-    { title: tb.damageTitle,    desc: tb.damageDesc    },
+    { title: tb.chargeTitle,   desc: tb.chargeDesc   },
+    { title: tb.pricingTitle,  desc: tb.pricingDesc  },
+    { title: tb.verifiedTitle, desc: tb.verifiedDesc },
+    { title: tb.disputeTitle,  desc: tb.disputeDesc  },
   ];
   const total = items.length;
   const [active, setActive] = useState(0);
@@ -274,6 +255,17 @@ const BOOKING_STATUS_STYLES: Record<string, string> = {
   CANCELED:    'bg-danger-surface text-danger',
 };
 
+// The last address the visitor typed, persisted in localStorage. Read through
+// useSyncExternalStore so SSR renders '' and the client hydrates to the stored
+// value without a setState-in-effect pass.
+const SAVED_ADDRESS_KEY = 'vp_saved_address';
+const subscribeStorage = (cb: () => void) => {
+  window.addEventListener('storage', cb);
+  return () => window.removeEventListener('storage', cb);
+};
+const readSavedAddress = () => localStorage.getItem(SAVED_ADDRESS_KEY) ?? '';
+const serverSavedAddress = () => '';
+
 // Mirrors middleware.ts HOME_BY_ROLE — where each role belongs.
 const HOME_BY_ROLE: Record<string, string> = {
   CUSTOMER: '/dashboard',
@@ -281,7 +273,15 @@ const HOME_BY_ROLE: Record<string, string> = {
   ADMIN:    '/admin/dashboard',
 };
 
-export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: any[] }) {
+export default function LandingPage({
+  initialTopPros = [],
+  reviews = [],
+  ratingStat = null,
+}: {
+  initialTopPros?: any[];
+  reviews?:        HomeReview[];
+  ratingStat?:     HomeRatingStat | null;
+}) {
   const { data: session, status: sessionStatus } = useSession();
   const router = useRouter();
   const t = useTranslation();
@@ -291,14 +291,14 @@ export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: 
   const signedIn = sessionStatus === 'authenticated' && !!session?.user;
   const roleHome = HOME_BY_ROLE[(session?.user as any)?.role] ?? '/dashboard';
   const [searchQuery, setSearchQuery]   = useState('');
-  const [savedAddress, setSavedAddress] = useState('');
+  const storedAddress = useSyncExternalStore(subscribeStorage, readSavedAddress, serverSavedAddress);
+  const [addressEdit, setAddressEdit]   = useState<string | null>(null);
+  const savedAddress = addressEdit ?? storedAddress;
   const [recentBookings, setRecentBookings] = useState<any[]>([]);
   const [topPros, setTopPros]           = useState<any[]>(initialTopPros);
   const [prosLoading, setProsLoading]   = useState(initialTopPros.length === 0);
 
   useEffect(() => {
-    const addr = localStorage.getItem('vp_saved_address');
-    if (addr) setSavedAddress(addr);
     // Skip refetch if the server already hydrated us with providers — avoids
     // an unnecessary network round-trip on first paint.
     if (initialTopPros.length > 0) return;
@@ -327,12 +327,10 @@ export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: 
     router.push(`/requests/new?category=${slug}`);
   };
 
-  // Rating shown in the hero badge and the trust strip — averaged from the
-  // real top-rated providers when we have them, so the claim stays honest.
-  const ratedPros = topPros.filter(p => typeof p?.ratingAvg === 'number' && p.ratingAvg > 0);
-  const topRating = ratedPros.length
-    ? (ratedPros.reduce((sum, p) => sum + p.ratingAvg, 0) / ratedPros.length).toFixed(1)
-    : '4.9';
+  // Hero rating badge: the mean of every visible review on the platform,
+  // computed server-side (app/page.tsx). Null when there isn't enough real
+  // feedback — the badge then doesn't render; there is no fallback number.
+  const heroFaces = reviews.slice(0, 3).map(r => ({ name: r.name }));
 
   return (
     <div className="min-h-screen bg-card pb-nav md:pb-0 overflow-x-hidden w-full">
@@ -427,7 +425,7 @@ export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: 
                     <AddressAutocomplete
                       inline
                       value={savedAddress}
-                      onChange={v => { setSavedAddress(v); localStorage.setItem('vp_saved_address', v); }}
+                      onChange={v => { setAddressEdit(v); localStorage.setItem(SAVED_ADDRESS_KEY, v); }}
                       placeholder={t.hero.addressPlaceholder}
                     />
                   </div>
@@ -525,17 +523,21 @@ export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: 
                 <TrustSlideshow overlay />
               </div>
 
-              {/* Floating social-proof badge — initials avatars, no stock faces */}
-              <div className="absolute top-4 right-4 bg-card p-3.5 rounded-card shadow-elevated border border-border-dim flex items-center gap-3">
-                <AvatarStack people={HERO_FACES} size="sm" />
-                <div>
-                  <div className="flex items-center gap-1 mb-0.5">
-                    <Star className="w-3.5 h-3.5 text-caution fill-caution" />
-                    <span className="text-ink font-bold text-xs">{topRating}</span>
+              {/* Floating social-proof badge — real average rating, initials
+                  of real recent reviewers. Only rendered with real data. */}
+              {ratingStat && (
+                <div className="absolute top-4 right-4 bg-card p-3.5 rounded-card shadow-elevated border border-border-dim flex items-center gap-3">
+                  {heroFaces.length > 0 && <AvatarStack people={heroFaces} size="sm" />}
+                  <div>
+                    <div className="flex items-center gap-1 mb-0.5">
+                      <Star className="w-3.5 h-3.5 text-caution fill-caution" />
+                      <span className="text-ink font-bold text-xs">{ratingStat.avg.toFixed(1)}</span>
+                      <span className="text-ink-dim text-2xs">· {ratingStat.count} {t.meetPros.reviews}</span>
+                    </div>
+                    <p className="text-3xs text-ink-dim uppercase tracking-wider font-semibold">{t.hero.customerRating}</p>
                   </div>
-                  <p className="text-3xs text-ink-dim uppercase tracking-wider font-semibold">{t.hero.topRated}</p>
                 </div>
-              </div>
+              )}
             </motion.div>
           </div>
 
@@ -741,9 +743,10 @@ export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: 
         <div className="absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent" />
       </div>
 
-      {/* ── 4. Built for Trust — vertical timeline. Restored by request: the
-          long-form guarantees read better here than the compact stat strip,
-          even though the hero slideshow shares the same four items. */}
+      {/* ── 4. Built for Trust — vertical timeline. The long-form copy reads
+          better here than the compact stat strip, even though the hero
+          slideshow shares the same four items. Every item describes a
+          mechanism that exists in the product (payments spec). */}
       <section className="py-12 sm:py-24 bg-surface-alt overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
@@ -760,10 +763,10 @@ export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: 
           {/* Vertical timeline */}
           <div className="max-w-lg mx-auto">
             {[
-              { icon: CheckCircle2, title: t.trustBanner.guaranteeTitle, desc: t.trustBanner.guaranteeDescLong },
-              { icon: FileText,     title: t.trustBanner.pricingTitle,   desc: t.trustBanner.pricingDescLong   },
-              { icon: BadgeCheck,   title: t.trustBanner.verifiedTitle,  desc: t.trustBanner.verifiedDescLong  },
-              { icon: Shield,       title: t.trustBanner.damageTitle,    desc: t.trustBanner.damageDescLong    },
+              { icon: CheckCircle2, title: t.trustBanner.chargeTitle,   desc: t.trustBanner.chargeDescLong   },
+              { icon: FileText,     title: t.trustBanner.pricingTitle,  desc: t.trustBanner.pricingDescLong  },
+              { icon: BadgeCheck,   title: t.trustBanner.verifiedTitle, desc: t.trustBanner.verifiedDescLong },
+              { icon: Shield,       title: t.trustBanner.disputeTitle,  desc: t.trustBanner.disputeDescLong  },
             ].map(({ icon: Icon, title, desc }, idx, arr) => (
               <motion.div
                 key={title}
@@ -832,6 +835,8 @@ export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: 
                 ? pro.responseTime.replace(/^usually responds in\s*/i, '')
                 : null;
               const categoryName = pro.categories?.[0]?.name ?? t.providerProfile.professionalFallback;
+              // A rating is only shown once customers have left visible reviews.
+              const hasReviews = (pro._count?.reviews ?? 0) > 0;
               return (
                 <Link
                   key={pro.id}
@@ -866,8 +871,14 @@ export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: 
                     <div className="absolute bottom-4 left-4 right-4">
                       <p className="font-bold text-xl text-white leading-tight truncate mb-1.5">{pro.user?.name}</p>
                       <div className="flex items-center gap-1.5">
-                        <Star className="w-4 h-4 text-caution fill-caution" />
-                        <span className="text-sm font-bold text-white">{pro.ratingAvg?.toFixed(1) ?? '—'}</span>
+                        {hasReviews ? (
+                          <>
+                            <Star className="w-4 h-4 text-caution fill-caution" />
+                            <span className="text-sm font-bold text-white">{pro.ratingAvg.toFixed(1)}</span>
+                          </>
+                        ) : (
+                          <span className="text-sm font-bold text-white">{t.meetPros.noReviewsYet}</span>
+                        )}
                         <span className="text-xs text-white/70">· {pro.completedJobs ?? 0} {t.meetPros.jobs}</span>
                       </div>
                     </div>
@@ -927,55 +938,61 @@ export default function LandingPage({ initialTopPros = [] }: { initialTopPros?: 
       </section>
 
       {/* ── 6. Testimonials ──
+          Real, visible customer reviews only (app/page.tsx). The section is
+          omitted entirely until there are enough of them.
           One card design: horizontal snap-scroll on mobile, 3-up grid on desktop. */}
-      <section className="py-10 md:py-24 bg-card overflow-hidden">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-6 md:mb-14 px-4 sm:px-6 lg:px-8">
-            <p className="text-2xs font-bold text-brand uppercase tracking-widest mb-2 md:mb-3">{t.testimonials.label}</p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink mb-2 md:mb-4">{t.testimonials.title}</h2>
-            <p className="text-ink-sub text-sm md:text-base max-w-2xl mx-auto">Real reviews from real homeowners in Vilnius.</p>
-          </div>
+      {reviews.length > 0 && (
+        <section className="py-10 md:py-24 bg-card overflow-hidden">
+          <div className="max-w-7xl mx-auto">
+            <div className="text-center mb-6 md:mb-14 px-4 sm:px-6 lg:px-8">
+              <p className="text-2xs font-bold text-brand uppercase tracking-widest mb-2 md:mb-3">{t.testimonials.label}</p>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink mb-2 md:mb-4">{t.testimonials.title}</h2>
+              <p className="text-ink-sub text-sm md:text-base max-w-2xl mx-auto">{t.testimonials.subtitle}</p>
+            </div>
 
-          <div className="flex gap-4 overflow-x-auto scrollbar-none snap-x snap-mandatory px-4 sm:px-6 lg:px-8 pb-2 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6 md:overflow-visible">
-            {TESTIMONIALS.map((tmn, idx) => (
-              <motion.div
-                key={tmn.name}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: (idx % 3) * 0.1 }}
-                viewport={{ once: true }}
-                className="shrink-0 w-[82vw] max-w-[340px] md:w-auto md:max-w-none snap-start bg-card border border-border-dim rounded-panel p-6 flex flex-col shadow-card hover:shadow-elevated transition-shadow duration-250"
-              >
-                <div className="flex gap-0.5 mb-4">
-                  {Array.from({ length: tmn.rating }).map((_, i) => (
-                    <Star key={i} className="w-4 h-4 fill-caution text-caution" />
-                  ))}
-                </div>
-                <p className="text-base leading-relaxed text-ink flex-1 mb-6">
-                  &ldquo;{tmn.quote}&rdquo;
-                </p>
-                <div className="flex items-center gap-3">
-                  <Avatar name={tmn.name} size="md" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-ink leading-tight">{tmn.name}</p>
-                    <p className="text-xs text-ink-sub mt-0.5 truncate">{tmn.service} · {tmn.city}</p>
+            <div className="flex gap-4 overflow-x-auto scrollbar-none snap-x snap-mandatory px-4 sm:px-6 lg:px-8 pb-2 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-6 md:overflow-visible">
+              {reviews.map((rv, idx) => (
+                <motion.div
+                  key={rv.id}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ delay: (idx % 3) * 0.1 }}
+                  viewport={{ once: true }}
+                  className="shrink-0 w-[82vw] max-w-[340px] md:w-auto md:max-w-none snap-start bg-card border border-border-dim rounded-panel p-6 flex flex-col shadow-card hover:shadow-elevated transition-shadow duration-250"
+                >
+                  <div className="flex gap-0.5 mb-4" aria-label={`${rv.rating}/5`}>
+                    {Array.from({ length: rv.rating }).map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-caution text-caution" />
+                    ))}
                   </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+                  <p className="text-base leading-relaxed text-ink flex-1 mb-6">
+                    &ldquo;{rv.quote}&rdquo;
+                  </p>
+                  <div className="flex items-center gap-3">
+                    <Avatar name={rv.name} size="md" />
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-ink leading-tight">{rv.name}</p>
+                      {rv.category && (
+                        <p className="text-xs text-ink-sub mt-0.5 truncate">{rv.category}</p>
+                      )}
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
 
-          <div className="flex justify-center mt-6">
-            <Link
-              href="/browse"
-              className="inline-flex items-center gap-1 text-xs font-medium text-ink-sub hover:text-ink transition-colors duration-150"
-            >
-              See more reviews
-              <ChevronRight className="w-3 h-3" />
-            </Link>
+            <div className="flex justify-center mt-6">
+              <Link
+                href="/browse"
+                className="inline-flex items-center gap-1 text-xs font-medium text-ink-sub hover:text-ink transition-colors duration-150"
+              >
+                {t.testimonials.seeMore}
+                <ChevronRight className="w-3 h-3" />
+              </Link>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* ── 7. Footer — one tree, responsive columns ── */}
       <footer className="bg-canvas border-t border-border-dim">

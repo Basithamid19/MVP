@@ -8,17 +8,31 @@ import {
   Briefcase, Receipt,
 } from 'lucide-react';
 import Link from 'next/link';
-import { PLATFORM_FEE_RATE } from '@/lib/fees';
+import { PROVIDER_COMMISSION_RATE, providerCommission, providerNet } from '@/lib/fees';
 import { useTranslation } from '@/lib/i18n';
+import { localizedStatus } from '@/lib/status-labels';
+import { PAYMENT_STATUS as PS } from '@/lib/payment-status';
 import { cn } from '@/lib/utils';
 import {
-  Card, EmptyState, PageHeader, SectionHeader, Skeleton, SkeletonStat, StatCard,
+  Alert, Card, EmptyState, PageHeader, SectionHeader, Skeleton, SkeletonStat, StatCard,
   StatusBadge, buttonVariants, statusVariant, useToast,
 } from '@/components/ui';
 
-// The real platform fee charged by the payment code (Stripe application_fee).
-// This page previously hardcoded a fabricated 12%.
-const PLATFORM_FEE = PLATFORM_FEE_RATE;
+// Provider-side commission deducted from the job price (lib/fees.ts — 0 at
+// launch: providers keep 100%, the customer pays the 15% service fee). Every
+// figure on this page comes from the lib/fees helpers — never hard-code a fee
+// figure or multiplier (it once showed two different fabricated percentages).
+const FEE_PCT = Math.round(PROVIDER_COMMISSION_RATE * 100);
+const sum = (xs: any[], f: (b: any) => number) => xs.reduce((s, b) => s + f(b), 0);
+const price = (b: any) => Number(b.totalAmount) || 0;
+// Late-cancel / no-show compensation: the captured card hold, paid 100% to the
+// pro (lib/booking-lifecycle.ts keepHoldAsFee, application fee 0). Read from
+// the payment row, falling back to the booking's recorded hold.
+const feeAmount = (b: any) => Number(b.payment?.depositAmount ?? b.depositAmount) || 0;
+const isCancellationFee = (b: any) =>
+  b.status === 'CANCELED' && b.payment?.status === PS.CANCELLATION_FEE && feeAmount(b) > 0;
+/** When the money was earned: completion for jobs, cancellation for fees. */
+const earnedAt = (b: any) => (isCancellationFee(b) ? (b.canceledAt ?? b.scheduledAt) : (b.completedAt ?? b.scheduledAt));
 
 export default function EarningsPage() {
   const { data: session, status } = useSession();
@@ -29,16 +43,28 @@ export default function EarningsPage() {
   const [tab, setTab] = useState<'overview' | 'history' | 'payouts'>('overview');
   const [stripeOnboarded, setStripeOnboarded] = useState<boolean | null>(null);
   const [connectingStripe, setConnectingStripe] = useState(false);
+  // Result of the Stripe Connect return (/api/provider/stripe-connect/callback
+  // redirects here with ?stripe=ready|pending|error).
+  const [stripeReturn, setStripeReturn] = useState<'ready' | 'pending' | 'error' | null>(null);
+
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get('stripe');
+    if (v === 'ready' || v === 'pending' || v === 'error') {
+      setStripeReturn(v);
+      setTab('payouts');
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     // middleware owns the auth gate here; client 'unauthenticated' may be transient.
     if (status === 'authenticated') {
       fetch('/api/bookings')
-        .then(r => r.json())
+        .then(r => (r.ok ? r.json() : []))
         .then(d => { setBookings(Array.isArray(d) ? d : []); setLoading(false); })
         .catch(() => setLoading(false));
       fetch('/api/provider/profile')
-        .then(r => r.json())
+        .then(r => (r.ok ? r.json() : null))
         .then(p => setStripeOnboarded(Boolean(p?.stripeOnboarded)))
         .catch(() => {});
     }
@@ -49,7 +75,7 @@ export default function EarningsPage() {
     try {
       const res = await fetch('/api/provider/stripe-connect', { method: 'POST' });
       const data = await res.json().catch(() => ({} as any));
-      if (data.url) { window.location.href = data.url; return; }
+      if (res.ok && data.url) { window.location.href = data.url; return; }
       toast.error(data.error ?? t.earningsPage.setupFailed);
     } finally {
       setConnectingStripe(false);
@@ -75,33 +101,40 @@ export default function EarningsPage() {
   // (PAID); everything else completed is still processing.
   const settled = completed.filter(b => b.payment?.status === 'PAID');
   const processing = completed.filter(b => b.payment?.status !== 'PAID');
+  // Canceled bookings whose hold was captured as the pro's compensation. The
+  // capture already went through, so they count as settled money.
+  const fees = bookings.filter(isCancellationFee);
+  const feesTotal = sum(fees, feeAmount);
 
-  const totalGross = completed.reduce((s, b) => s + (b.totalAmount ?? 0), 0);
-  const totalNet = totalGross * (1 - PLATFORM_FEE);
-  const settledNet = settled.reduce((s, b) => s + (b.totalAmount ?? 0), 0) * (1 - PLATFORM_FEE);
-  const processingNet = processing.reduce((s, b) => s + (b.totalAmount ?? 0), 0) * (1 - PLATFORM_FEE);
-  const pendingAmount = pending.reduce((s, b) => s + (b.totalAmount ?? 0) * (1 - PLATFORM_FEE), 0);
+  const totalGross = sum(completed, price) + feesTotal;
+  const totalCommission = sum(completed, b => providerCommission(price(b)));
+  const totalNet = sum(completed, b => providerNet(price(b))) + feesTotal;
+  const settledNet = sum(settled, b => providerNet(price(b))) + feesTotal;
+  const processingNet = sum(processing, b => providerNet(price(b)));
+  const pendingAmount = sum(pending, b => providerNet(price(b)));
+  /** What one earning row is worth to the pro. */
+  const rowNet = (b: any) => (isCancellationFee(b) ? feeAmount(b) : providerNet(price(b)));
+  // Completed jobs + cancellation/no-show fees, newest first.
+  const earningRows = [...completed, ...fees]
+    .sort((a, b) => new Date(earnedAt(b)).getTime() - new Date(earnedAt(a)).getTime());
 
-  // Group by month for chart
-  const byMonth: Record<string, number> = {};
-  completed.forEach(b => {
-    const month = new Date(b.scheduledAt).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
-    byMonth[month] = (byMonth[month] ?? 0) + b.totalAmount * (1 - PLATFORM_FEE);
+  // Group by month for chart (chronological, so the last six are the latest).
+  const byMonth = new Map<string, number>();
+  [...earningRows].reverse().forEach(b => {
+    const month = new Date(earnedAt(b)).toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
+    byMonth.set(month, (byMonth.get(month) ?? 0) + rowNet(b));
   });
-  const months = Object.entries(byMonth).slice(-6);
+  const months = Array.from(byMonth.entries()).slice(-6);
   const maxMonth = Math.max(...months.map(([, v]) => v), 1);
 
   const invoiceNumber = (b: any) => `AL-${b.id.slice(0, 8).toUpperCase()}`;
   const invoiceDate = (b: any) =>
     new Date(b.scheduledAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-  // Payment state shown on an invoice: a completed job whose payment row hasn't
-  // settled yet is still "processing", everything else falls back to pending.
-  const invoicePaymentStatus = (b: any): keyof typeof t.statuses.payment =>
-    b.payment?.status === 'PAID' ? 'PAID'
-    : b.payment?.status === 'REFUNDED' ? 'REFUNDED'
-    : (b.payment?.status === 'PROCESSING' || b.status === 'COMPLETED') ? 'PROCESSING'
-    : 'PENDING';
+  // Payment state shown on an invoice: the real Payment.status (no derived
+  // "processing" — a completed job awaiting its charge reads as secured, a
+  // failed charge as "payment needed").
+  const invoicePaymentStatus = (b: any): string | null => b.payment?.status ?? null;
 
   const downloadInvoice = (b: any) => {
     const rows = [
@@ -109,7 +142,9 @@ export default function EarningsPage() {
       ['Date', invoiceDate(b)],
       ['Service', b.quote?.request?.category?.name ?? 'Service'],
       ['Customer', b.customer?.user?.name ?? ''],
-      ['Total', `€${Number(b.totalAmount).toFixed(2)}`],
+      ...(isCancellationFee(b)
+        ? [['Type', 'Cancellation / no-show fee'], ['Total', `€${feeAmount(b).toFixed(2)}`]]
+        : [['Total', `€${price(b).toFixed(2)}`]]),
     ];
     const csv = rows.map(r => r.join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
@@ -122,14 +157,22 @@ export default function EarningsPage() {
   const exportTaxCSV = () => {
     const rows = [
       ['Date', 'Category', 'Customer', 'Gross (€)', 'Platform Fee (€)', 'Net Earnings (€)', 'Status'],
-      ...completed.map(b => [
+      ...earningRows.map(b => isCancellationFee(b) ? [
+        new Date(earnedAt(b)).toLocaleDateString('en-GB'),
+        `${b.quote?.request?.category?.name ?? 'Service'} (cancellation / no-show fee)`,
+        b.customer?.user?.name ?? '',
+        feeAmount(b).toFixed(2),
+        (0).toFixed(2),
+        feeAmount(b).toFixed(2),
+        b.payment?.status ?? '',
+      ] : [
         new Date(b.scheduledAt).toLocaleDateString('en-GB'),
         b.quote?.request?.category?.name ?? 'Service',
         b.customer?.user?.name ?? '',
-        b.totalAmount?.toFixed(2),
-        (b.totalAmount * PLATFORM_FEE).toFixed(2),
-        (b.totalAmount * (1 - PLATFORM_FEE)).toFixed(2),
-        'PAID',
+        price(b).toFixed(2),
+        providerCommission(price(b)).toFixed(2),
+        providerNet(price(b)).toFixed(2),
+        b.payment?.status ?? '',
       ]),
     ];
     const csv = rows.map(r => r.join(',')).join('\n');
@@ -164,6 +207,18 @@ export default function EarningsPage() {
         }
       />
 
+      {stripeReturn && (
+        <Alert
+          variant={stripeReturn === 'ready' ? 'trust' : stripeReturn === 'pending' ? 'caution' : 'danger'}
+          className="mb-4 sm:mb-6"
+          onDismiss={() => setStripeReturn(null)}
+        >
+          {stripeReturn === 'ready' ? t.earningsPage.stripeReady
+            : stripeReturn === 'pending' ? t.earningsPage.stripePending
+            : t.earningsPage.stripeError}
+        </Alert>
+      )}
+
       {/* ── Money summary — one tree: brand hero + two stat tiles ── */}
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4 mb-4 sm:mb-8">
         <div className="col-span-2 sm:col-span-1 bg-brand text-white rounded-card p-4 sm:p-6 shadow-elevated">
@@ -177,7 +232,7 @@ export default function EarningsPage() {
           <p className="text-3xl font-semibold tracking-tight">€{totalNet.toFixed(2)}</p>
           {totalGross > 0 && (
             <p className="text-xs text-white/50 mt-1 sm:mt-2">
-              €{totalGross.toFixed(2)} {t.earningsPage.grossSuffix} · {t.earningsPage.platformFeeShort}
+              €{totalGross.toFixed(2)} {t.earningsPage.grossSuffix} · {t.earningsPage.platformFeeShort} {FEE_PCT}%
               {processingNet > 0 && <> · €{processingNet.toFixed(2)} {t.earningsPage.stillProcessing}</>}
             </p>
           )}
@@ -198,7 +253,7 @@ export default function EarningsPage() {
           value={`€${settledNet.toFixed(2)}`}
           sub={processingNet > 0
             ? `€${processingNet.toFixed(2)} ${t.earningsPage.processingSuffix}`
-            : `${t.earningsPage.feeLabel} · €${(totalGross * PLATFORM_FEE).toFixed(2)} ${t.earningsPage.totalSuffix}`}
+            : `${t.earningsPage.feeLabel} ${FEE_PCT}% · €${totalCommission.toFixed(2)} ${t.earningsPage.totalSuffix}`}
           icon={CheckCircle2}
           iconClassName="bg-trust-surface text-trust"
           className="p-3.5 sm:p-5"
@@ -283,20 +338,24 @@ export default function EarningsPage() {
           <p className="font-semibold text-sm sm:text-base text-ink mb-3 sm:mb-4">{t.earningsPage.earningsBreakdown}</p>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between"><span className="text-ink-sub">{t.earningsPage.grossRevenue}</span><span className="font-semibold">€{totalGross.toFixed(2)}</span></div>
-            <div className="flex justify-between"><span className="text-ink-sub">{t.earningsPage.platformFee}</span><span className="text-ink-sub">−€{(totalGross * PLATFORM_FEE).toFixed(2)}</span></div>
+            {feesTotal > 0 && (
+              <div className="flex justify-between"><span className="text-ink-sub">{t.earningsPage.cancellationFeesRow} ({fees.length})</span><span className="text-ink-sub">€{feesTotal.toFixed(2)}</span></div>
+            )}
+            <div className="flex justify-between"><span className="text-ink-sub">{t.earningsPage.platformFee} ({FEE_PCT}%)</span><span className="text-ink-sub">−€{totalCommission.toFixed(2)}</span></div>
             <div className="flex justify-between font-bold pt-2 border-t border-border-dim text-base sm:text-lg"><span>{t.earningsPage.netEarnings}</span><span className="text-brand">€{totalNet.toFixed(2)}</span></div>
           </div>
           <div className="mt-3 pt-3 border-t border-border-dim flex items-center gap-2">
             <Clock className="w-3.5 h-3.5 text-ink-dim shrink-0" />
             <p className="text-xs text-ink-sub">{t.earningsPage.payoutNote}</p>
           </div>
+          <p className="text-xs text-ink-sub mt-2">{t.earningsPage.customerFeeNote}</p>
         </Card>
       )}
 
       {/* History */}
       {tab === 'history' && (
         <div>
-          {completed.length === 0 ? (
+          {earningRows.length === 0 ? (
             <Card padding="md" className="border-dashed sm:p-10">
               <EmptyState
                 icon={DollarSign}
@@ -307,35 +366,45 @@ export default function EarningsPage() {
             </Card>
           ) : (
             <Card padding="none" className="overflow-hidden divide-y divide-border-dim">
-              {completed.map(b => (
+              {earningRows.map(b => {
+                const fee = isCancellationFee(b);
+                const paid = fee || b.payment?.status === 'PAID';
+                return (
                 <Link key={b.id} href={`/provider/jobs/${b.id}`}
                   className="flex items-center gap-3 p-3.5 sm:p-4 hover:bg-surface-alt/50 transition-colors">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 bg-trust-surface rounded-input flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-trust" />
+                  <div className={cn(
+                    'w-8 h-8 sm:w-9 sm:h-9 rounded-input flex items-center justify-center shrink-0',
+                    fee ? 'bg-caution-surface' : 'bg-trust-surface',
+                  )}>
+                    {fee
+                      ? <Receipt className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-caution" />
+                      : <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-trust" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-sm text-ink truncate">{b.quote?.request?.category?.name ?? t.requestsList.serviceFallback}</p>
                     <p className="text-2xs text-ink-dim mt-0.5">
-                      {new Date(b.scheduledAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {new Date(earnedAt(b)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
                       {b.customer?.user?.name && <span> · {b.customer.user.name}</span>}
+                      {fee && <span> · {t.earningsPage.cancellationFee}</span>}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="font-semibold text-trust text-sm">+€{(b.totalAmount * (1 - PLATFORM_FEE)).toFixed(2)}</p>
-                    <p className={`text-3xs ${b.payment?.status === 'PAID' ? 'text-trust' : 'text-caution'}`}>
-                      {b.payment?.status === 'PAID' ? t.earningsPage.paidOut : t.earningsPage.processing}
+                    <p className="font-semibold text-trust text-sm">+€{rowNet(b).toFixed(2)}</p>
+                    <p className={`text-3xs ${paid ? 'text-trust' : 'text-caution'}`}>
+                      {paid ? t.earningsPage.paidOut : t.earningsPage.processing}
                     </p>
                   </div>
                   <ChevronRight className="w-3.5 h-3.5 text-ink-dim/50 shrink-0" />
                 </Link>
-              ))}
+                );
+              })}
             </Card>
           )}
         </div>
       )}
 
-      {/* Payouts — real Stripe Connect state (the old tab described a SEPA/
-          IBAN system that didn't exist and had an inert Add-bank button). */}
+      {/* Payouts — real Stripe Connect state (the old tab described a bank
+          transfer system that didn't exist and had an inert Add-bank button). */}
       {tab === 'payouts' && (
         <div className="space-y-3 sm:space-y-4">
           {stripeOnboarded ? (
@@ -354,7 +423,7 @@ export default function EarningsPage() {
                   [t.earningsPage.rowMethod, t.earningsPage.rowMethodValue],
                   [t.earningsPage.rowWhen, t.earningsPage.rowWhenValue],
                   [t.earningsPage.rowProcessing, t.earningsPage.rowProcessingValue],
-                  [t.earningsPage.rowPlatformFee, '10%'],
+                  [t.earningsPage.rowPlatformFee, `${FEE_PCT}%`],
                 ].map(([label, value]) => (
                   <div key={label} className="flex justify-between py-0.5">
                     <span className="text-ink-sub">{label}</span>
@@ -410,6 +479,7 @@ export default function EarningsPage() {
               <div className="mt-4 divide-y divide-border-dim border-t border-border-dim">
                 {bookings.map(b => {
                   const payStatus = invoicePaymentStatus(b);
+                  const fee = isCancellationFee(b);
                   return (
                     <div key={b.id} className="p-4 sm:p-5">
                       <div className="flex items-start justify-between gap-3">
@@ -423,11 +493,14 @@ export default function EarningsPage() {
                           </p>
                         </div>
                         <div className="shrink-0 flex flex-col items-end gap-1.5">
-                          <p className="text-base font-bold text-ink leading-none">€{Number(b.totalAmount).toFixed(2)}</p>
-                          <StatusBadge
-                            variant={statusVariant('payment', payStatus)}
-                            label={t.statuses.payment[payStatus]}
-                          />
+                          <p className="text-base font-bold text-ink leading-none">€{(fee ? feeAmount(b) : price(b)).toFixed(2)}</p>
+                          {fee && <p className="text-3xs text-ink-dim">{t.earningsPage.cancellationFee}</p>}
+                          {payStatus && (
+                            <StatusBadge
+                              variant={statusVariant('payment', payStatus)}
+                              label={localizedStatus(t, 'payment', payStatus).label}
+                            />
+                          )}
                         </div>
                       </div>
 

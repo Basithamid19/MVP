@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { publicImage } from '@/lib/safe-image';
+import { LISTED_PROVIDER_WHERE, PUBLIC_PROVIDER_SELECT, compareTopRated } from '@/lib/public-providers';
 
 // Deliberately NOT `force-dynamic` — this endpoint has no session/cookie
 // reads, so we want Vercel's edge cache to honor the Cache-Control headers
@@ -22,20 +23,11 @@ const PROVIDER_IMAGES: Record<string, string> = {
 // Explicit select covering only columns guaranteed to exist across every
 // migration state. Avoids the implicit SELECT * that `include` performs, which
 // fails with P2022 if any newer column (stripeAccountId, stripeOnboarded, etc.)
-// is missing from the deployed DB.
+// is missing from the deployed DB. Shared with the browse/homepage RSCs via
+// lib/public-providers.ts; `user.email` is added here for the portrait backfill.
 const BROWSE_SELECT = {
-  id: true,
-  userId: true,
-  bio: true,
-  serviceArea: true,
-  languages: true,
-  ratingAvg: true,
-  completedJobs: true,
-  isVerified: true,
-  verificationTier: true,
-  responseTime: true,
+  ...PUBLIC_PROVIDER_SELECT,
   user: { select: { id: true, email: true, name: true, image: true } },
-  categories: { select: { id: true, name: true, slug: true } },
 } as const;
 
 // `email` is selected for the internal PROVIDER_IMAGES portrait backfill only —
@@ -53,7 +45,7 @@ const SINGLE_SELECT = {
   businessType: true,
   offerings: true,
   availability: true,
-  _count: { select: { bookings: true, reviews: true } },
+  _count: { select: { bookings: true, reviews: { where: { isHidden: false } } } },
 } as const;
 
 // Fallback for DBs that haven't run 20260703_add_provider_business_fields yet —
@@ -65,14 +57,13 @@ const SINGLE_SELECT_SAFE = {
   blackoutDates: true,
   offerings: true,
   availability: true,
-  _count: { select: { bookings: true, reviews: true } },
+  _count: { select: { bookings: true, reviews: { where: { isHidden: false } } } },
 } as const;
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const id = searchParams.get('id');
   const category = searchParams.get('category');
-  const verified = searchParams.get('verified');
   const homepage = searchParams.get('homepage');
 
   // ── Single-provider lookup ────────────────────────────────────────────
@@ -119,9 +110,10 @@ export async function GET(request: Request) {
   }
 
   // ── List/browse ───────────────────────────────────────────────────────
-  const where: Record<string, unknown> = {};
+  // Public lists only ever show verified providers (LISTED_PROVIDER_WHERE) —
+  // the old `?verified=true` opt-in let every unreviewed signup into browse.
+  const where: Record<string, unknown> = { ...LISTED_PROVIDER_WHERE };
   if (category) where.categories = { some: { slug: category } };
-  if (verified === 'true') where.isVerified = true;
   if (homepage === 'true') where.completedJobs = { gte: 5 };
 
   try {
@@ -145,15 +137,9 @@ export async function GET(request: Request) {
     // inconsistent state we want the list to render anyway.
     const withUser = providers.filter((p) => p.user != null);
 
-    // Homepage sort: verified first, then rating × completedJobs.
-    if (homepage === 'true') {
-      withUser.sort((a: any, b: any) => {
-        if (a.isVerified !== b.isVerified) return a.isVerified ? -1 : 1;
-        const scoreA = (a.ratingAvg ?? 0) * (a.completedJobs ?? 0);
-        const scoreB = (b.ratingAvg ?? 0) * (b.completedJobs ?? 0);
-        return scoreB - scoreA;
-      });
-    }
+    // Ranked by real, visible review data (lib/public-providers.ts) so the
+    // homepage/dashboard rails ("Top rated") and browse agree.
+    withUser.sort(compareTopRated);
 
     // Image backfill is fire-and-forget — never block or fail the response.
     // Then strip the internal-only email before returning (public endpoint).

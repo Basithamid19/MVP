@@ -78,6 +78,7 @@ model CustomerProfile {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   address   String?
   phone     String?
+  stripeCustomerId String? // Stripe Customer on the platform account; created lazily at first hold (20261227)
   
   requests  ServiceRequest[]
   bookings  Booking[]
@@ -204,12 +205,22 @@ model Booking {
   status            BookingStatus   @default(SCHEDULED)
   scheduledAt       DateTime
   totalAmount       Float
-  depositAmount     Float?
+  depositAmount     Float?          // = holdAmount(totalAmount): the card authorisation placed at booking
   canceledAt        DateTime?
   createdAt         DateTime        @default(now())
 
+  // Payments lifecycle (20261227) — every transition lives in lib/booking-lifecycle.ts.
+  canceledBy            String?     // CUSTOMER | PROVIDER | ADMIN | CUSTOMER_NO_SHOW | PROVIDER_NO_SHOW
+  completionRequestedAt DateTime?   // provider marked the job done; customer has the confirm/report window
+  completionPhotos      String[]    @default([])
+  completedAt           DateTime?   // completion confirmed (by customer, admin, or auto-confirm)
+  proposedAmount        Float?      // pending change order: provider's proposed new price
+  proposedReason        String?
+  autoConfirmed         Boolean     @default(false)
+
   payment           Payment?
   review            Review?
+  disputes          Dispute[]
 }
 
 model Payment {
@@ -219,11 +230,65 @@ model Payment {
   amount            Float
   depositAmount     Float?
   platformFee       Float?
-  status            String   // "PENDING", "DEPOSIT_HELD", "PAID", "PROCESSING", "REFUNDED", "PARTIAL_REFUND"
+  status            String   // see lib/payment-status.ts (PENDING, DEPOSIT_HELD, PAID, PAYMENT_FAILED, RELEASED, CANCELLATION_FEE, PARTIAL_REFUND, REFUNDED, ACTION_REQUIRED)
   stripeSessionId   String?
-  stripeIntentId    String?
-  stripeChargeId    String?
+  stripeIntentId    String?  // current HOLD PaymentIntent (manual capture)
+  stripeChargeId    String?  // FINAL PaymentIntent (full customer total)
   createdAt         DateTime @default(now())
+
+  // Payments lifecycle (20261227)
+  stripePaymentMethodId String?   // card saved at hold time (setup_future_usage: off_session)
+  holdAuthorizedAt      DateTime?
+  holdExpiredAt         DateTime?
+  refundedAmount        Float?
+  failureReason         String?
+
+  // Payment follow-up + legacy reconciliation (20261227010000)
+  paymentFailedAt       DateTime? // when the row (last) entered PAYMENT_FAILED
+  paymentRemindersSent  Int       @default(0) // daily cron reminders sent while PAYMENT_FAILED (max 7)
+  lastPaymentReminderAt DateTime?
+  paymentEscalatedAt    DateTime? // AdminTicket opened after 7 days unpaid (once)
+  reconciledAt          DateTime? // PAID row verified against Stripe (legacy reconciliation)
+}
+
+// Problems reported on a booking (customer "report a problem", provider
+// disputes a no-show outcome, …). An OPEN dispute blocks auto-confirm; only an
+// admin resolves it, via lib/booking-lifecycle.ts resolveDispute.
+model Dispute {
+  id               String    @id @default(cuid())
+  bookingId        String
+  booking          Booking   @relation(fields: [bookingId], references: [id])
+  openedByUserId   String
+  openedByRole     String    // CUSTOMER | PROVIDER
+  reason           String
+  description      String
+  evidenceUrls     String[]  @default([])
+  status           String    @default("OPEN") // OPEN | RESOLVED
+  resolution       String?   // CHARGE_FULL | PARTIAL_REFUND | FULL_REFUND | CLOSE_NO_ACTION
+  refundAmount     Float?
+  resolutionNote   String?
+  resolvedByUserId String?
+  resolvedAt       DateTime? // set only when the resolution has completed
+  resolvingAt      DateTime? // in-flight resolution lock; expires after 10 minutes (20261227010000)
+  createdAt        DateTime  @default(now())
+
+  @@index([bookingId])
+  // NOT expressible in Prisma — lives in SQL (migration 20261227020000):
+  //   CREATE UNIQUE INDEX "Dispute_one_open_per_booking" ON "Dispute"("bookingId") WHERE status = 'OPEN';
+  // At most one OPEN dispute per booking; a concurrent second create fails with
+  // P2002, mapped to 409 DISPUTE_ALREADY_OPEN in lib/booking-lifecycle.ts.
+  // Do not "fix" the drift `prisma migrate diff` reports for this index.
+}
+
+// Stripe webhook idempotency: one row per processed Stripe event id.
+// createdAt doubles as the processing-claim time: a redelivered event whose
+// row is still unprocessed and older than 5 minutes is re-claimed (createdAt
+// bumped) and reprocessed — see app/api/payments/webhook/route.ts.
+model StripeEvent {
+  id          String    @id // Stripe event id (evt_…)
+  type        String
+  createdAt   DateTime  @default(now())
+  processedAt DateTime? // set after the handler succeeded (20261227010000)
 }
 
 model Review {

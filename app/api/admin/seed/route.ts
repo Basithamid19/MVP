@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
+import { demoSeedDisabledResponse } from '@/lib/demo-seed-guard';
+import { recomputeProviderRating } from '@/lib/reviews';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,10 +32,16 @@ export async function GET() {
   return NextResponse.json({ users, providers, customers, requests, bookings, reviews, categories });
 }
 
-/** POST — seeds the database with demo data if it is empty */
+/** POST — seeds the database with demo data if it is empty. Refused in
+ *  production unless ALLOW_DEMO_SEED=true (lib/demo-seed-guard.ts).
+ *  Seeded providers start with no fabricated metrics: rating and completed
+ *  jobs come only from the demo bookings/reviews created below, and they are
+ *  NOT verified until an admin approves them. */
 export async function POST() {
   const session = await requireAdmin();
   if (!session) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  const disabled = demoSeedDisabledResponse();
+  if (disabled) return disabled;
 
   // Only seed if DB is empty (protect against double-seeding)
   const existingCustomers = await prisma.customerProfile.count();
@@ -73,7 +81,9 @@ export async function POST() {
         email: c.email, name: c.name, password: hashedPassword, role: 'CUSTOMER',
         customerProfile: { create: { address: c.address, phone: c.phone } },
       },
-      include: { customerProfile: true },
+      // Explicit select (migration safety): the full profile row would read
+      // the 20261227 stripeCustomerId column.
+      select: { id: true, customerProfile: { select: { id: true } } },
     });
     customers.push({ userId: u.id, profileId: u.customerProfile!.id });
   }
@@ -99,10 +109,9 @@ export async function POST() {
           create: {
             bio: p.bio, serviceArea: p.area,
             languages: ['Lithuanian', 'English'],
-            ratingAvg: 4.2 + Math.random() * 0.8,
-            completedJobs: 10 + Math.floor(Math.random() * 90),
-            isVerified: true, verificationTier: 'TIER1_ID_VERIFIED',
-            responseTime: 'Usually responds in 30 mins',
+            ratingAvg: 0,
+            completedJobs: 0,
+            isVerified: false, verificationTier: 'TIER0_BASIC',
             categories: { connect: { id: catMap[p.cat] } },
             offerings: {
               create: [
@@ -149,14 +158,17 @@ export async function POST() {
     });
     const booking = await prisma.booking.create({
       data: { customerId: customers[pr.custIdx].profileId, providerId: providers[pr.provIdx].profileId, status: 'COMPLETED', scheduledAt: pastDate(pr.daysAgo), totalAmount: pr.amount },
+      select: { id: true },
     });
     await prisma.review.create({
       data: { bookingId: booking.id, customerId: customers[pr.custIdx].profileId, providerId: providers[pr.provIdx].profileId, rating: pr.rating, comment: pr.comment },
     });
+    // Metrics are derived from the seeded booking + review, never invented.
     await prisma.providerProfile.update({
       where: { id: providers[pr.provIdx].profileId },
-      data: { ratingAvg: pr.rating === 5 ? 5.0 : 4.0, completedJobs: { increment: 1 } },
+      data: { completedJobs: { increment: 1 } },
     });
+    await recomputeProviderRating(providers[pr.provIdx].profileId);
   }
 
   return NextResponse.json({

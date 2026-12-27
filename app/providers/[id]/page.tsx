@@ -29,7 +29,7 @@ const SINGLE_SELECT = {
   availability: true,
   user: { select: { id: true, name: true, image: true, role: true } },
   categories: { select: { id: true, name: true, slug: true } },
-  _count: { select: { bookings: true, reviews: true } },
+  _count: { select: { bookings: true, reviews: { where: { isHidden: false } } } },
 } as const;
 
 const SINGLE_SELECT_SAFE = {
@@ -49,7 +49,7 @@ const SINGLE_SELECT_SAFE = {
   availability: true,
   user: { select: { id: true, name: true, image: true, role: true } },
   categories: { select: { id: true, name: true, slug: true } },
-  _count: { select: { bookings: true, reviews: true } },
+  _count: { select: { bookings: true, reviews: { where: { isHidden: false } } } },
 } as const;
 
 async function getInitialProvider(id: string) {

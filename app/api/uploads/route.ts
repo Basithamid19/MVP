@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { auth } from '@/lib/auth';
-import { uploadImage } from '@/lib/storage';
+import { isStorageConfigured, uploadImage } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,18 +28,32 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'File too large (max 5MB)' }, { status: 413 });
   }
 
+  // No storage → no URL. Returning a placeholder image here used to make chat
+  // photos, request photos and dispute evidence "succeed" with a fake picture.
+  // Callers check res.ok and show the error. (Any NODE_ENV.)
+  if (!isStorageConfigured()) {
+    return NextResponse.json(
+      { error: 'File uploads are not available right now.', code: 'STORAGE_NOT_CONFIGURED' },
+      { status: 503 },
+    );
+  }
+
   // Namespaced, collision-resistant object path.
   const safeName = (file.name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
   const objectPath = `${(session.user as any).id}/${Date.now()}-${safeName}`;
 
-  // Real storage when configured; otherwise fall back to the simulated URL so
-  // dev/build without Supabase env still returns a usable placeholder.
-  const realUrl = await uploadImage(
+  const url = await uploadImage(
     Buffer.from(await file.arrayBuffer()),
     file.type,
     objectPath,
   );
-  const url = realUrl ?? `https://picsum.photos/seed/${encodeURIComponent(file.name)}/800/600`;
+  if (!url) {
+    // Never return a URL for a file that wasn't stored.
+    return NextResponse.json(
+      { error: 'The file could not be uploaded. Please try again.', code: 'UPLOAD_FAILED' },
+      { status: 502 },
+    );
+  }
 
   const uploadedFile = await prisma.uploadedFile.create({
     data: {

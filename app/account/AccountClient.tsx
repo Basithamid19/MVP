@@ -4,17 +4,43 @@ import React, { useState, useEffect } from 'react';
 import { useSession, signOut } from 'next-auth/react';
 import Link from 'next/link';
 import {
-  Loader2, Gift, LogOut,
+  Loader2, LogOut,
   ChevronRight, User, Receipt, Download,
-  Mail, MessageCircle, HelpCircle, LifeBuoy,
+  Mail, HelpCircle, LifeBuoy,
   Search, ShieldCheck, Camera, Plus,
 } from 'lucide-react';
 import CustomerLayout from '@/components/CustomerLayout';
 import { Section, SettingsRow, HeroCard } from '@/components/settings';
 import { Button, StatusBadge, statusVariant, useToast } from '@/components/ui';
 import { useTranslation } from '@/lib/i18n';
+import { fromCents, toCents } from '@/lib/fees';
+import { PAYMENT_STATUS as PS } from '@/lib/payment-status';
+import { localizedStatus } from '@/lib/status-labels';
 import { cn } from '@/lib/utils';
 import { fetchJsonOr } from '@/lib/fetch-retry';
+
+/* What the customer has actually paid on a booking, from the payment row:
+ * the captured total (Payment.amount) once PAID, minus refunds; the captured
+ * hold for a late-cancel / no-show fee; nothing for holds and failed charges. */
+function amountPaid(b: any): number {
+  const p = b?.payment;
+  if (!p) return 0;
+  const refunded = Number(p.refundedAmount) || 0;
+  const captured =
+    p.status === PS.PAID || p.status === PS.PARTIAL_REFUND || p.status === PS.REFUNDED ? Number(p.amount) || 0
+    : p.status === PS.CANCELLATION_FEE ? Number(p.depositAmount) || 0
+    : 0;
+  return Math.max(0, fromCents(toCents(captured) - toCents(refunded)));
+}
+
+/* Customer total owed for the job (price + service fee) and the fee part. */
+function invoiceAmounts(b: any) {
+  const price = Number(b?.totalAmount) || 0;
+  const total = typeof b?.payment?.amount === 'number' ? b.payment.amount : price;
+  return { price, fee: Math.max(0, fromCents(toCents(total) - toCents(price))), total };
+}
+
+const csvCell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
 /* Anchor ids for the desktop rail — also the scroll-spy observation set. */
 const SECTION_IDS = ['profile', 'activity', 'services', 'support', 'account'] as const;
@@ -29,17 +55,17 @@ export default function AccountPage({
   const [bookings, setBookings] = useState<any[]>(initialBookings);
   const [loading, setLoading] = useState(!hasInitial);
   const [showInvoices, setShowInvoices] = useState(false);
-  const [showCredits, setShowCredits] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [localAvatar, setLocalAvatar] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<string>(SECTION_IDS[0]);
 
   useEffect(() => {
     // middleware owns the auth gate here; client 'unauthenticated' may be transient.
-    if (hasInitial) { setLoading(false); return; }
+    // With server data, `loading` already starts false (useState(!hasInitial)).
+    if (hasInitial) return;
     if (status === 'authenticated') {
-      // Retried on cold-start / 5xx — this list feeds the invoices/credits
-      // sections, which read as "nothing here" when the fetch drops.
+      // Retried on cold-start / 5xx — this list feeds the invoices
+      // section, which read as "nothing here" when the fetch drops.
       fetchJsonOr<any[]>('/api/bookings', [])
         .then(d => { setBookings(Array.isArray(d) ? d : []); setLoading(false); });
     }
@@ -134,11 +160,8 @@ export default function AccountPage({
   };
 
   const completedBookings = bookings.filter(b => b.status === 'COMPLETED');
-  const totalSpent = completedBookings.reduce((sum, b) => sum + (b.totalAmount ?? 0), 0);
+  const totalSpent = bookings.reduce((sum, b) => sum + amountPaid(b), 0);
   const reviewsGiven = completedBookings.filter(b => b.review).length;
-  const referralLink = typeof window !== 'undefined'
-    ? `${window.location.origin}?ref=${(user as any)?.id?.slice(0, 8)}`
-    : '';
 
   const role = (user as any)?.role;
   const roleLabel =
@@ -154,18 +177,8 @@ export default function AccountPage({
     { id: 'account',  label: t.accountPage.navAccount  },
   ];
 
-  /* Same tri-state the invoice list has always shown, expressed once. */
-  const invoicePaymentStatus = (b: any): string =>
-    b.payment?.status === 'PAID' ? 'PAID'
-    : b.payment?.status === 'REFUNDED' ? 'REFUNDED'
-    : b.payment?.status === 'PROCESSING' || b.status === 'COMPLETED' ? 'PROCESSING'
-    : 'PENDING';
-
-  const invoiceStatusLabel = (s: string): string =>
-    s === 'PAID' ? t.accountPage.statusPaid
-    : s === 'REFUNDED' ? t.accountPage.statusRefunded
-    : s === 'PROCESSING' ? t.accountPage.statusProcessing
-    : t.accountPage.statusPending;
+  // Invoices show the real Payment.status (no derived "processing").
+  const invoicePaymentStatus = (b: any): string | null => b.payment?.status ?? null;
 
   return (
     <CustomerLayout maxWidth="max-w-4xl">
@@ -283,6 +296,9 @@ export default function AccountPage({
                         const invoiceNo = `AL-${b.id.slice(0, 8).toUpperCase()}`;
                         const date = new Date(b.scheduledAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
                         const payStatus = invoicePaymentStatus(b);
+                        const amounts = invoiceAmounts(b);
+                        const paid = amountPaid(b);
+                        const isPaid = paid > 0;
                         return (
                           <div key={b.id} className="flex items-center gap-3 px-4 py-3">
                             <div className="min-w-0 flex-1">
@@ -297,20 +313,35 @@ export default function AccountPage({
                               </p>
                             </div>
                             <div className="text-right shrink-0">
-                              <p className="text-sm font-bold text-ink leading-tight">€{b.totalAmount?.toFixed(2)}</p>
-                              <StatusBadge
-                                className="mt-1"
-                                variant={statusVariant('payment', payStatus)}
-                                label={invoiceStatusLabel(payStatus)}
-                              />
+                              <p className="text-sm font-bold text-ink leading-tight">€{(isPaid ? paid : amounts.total).toFixed(2)}</p>
+                              {payStatus && (
+                                <StatusBadge
+                                  className="mt-1"
+                                  variant={statusVariant('payment', payStatus)}
+                                  label={localizedStatus(t, 'payment', payStatus).label}
+                                />
+                              )}
                             </div>
                             <Button
                               variant="ghost"
                               size="xs"
                               aria-label={t.accountPage.invoiceDownload}
                               onClick={() => {
-                                const rows = [['Invoice', invoiceNo], ['Date', date], ['Service', b.quote?.request?.category?.name ?? 'Service'], ['Pro', b.provider?.user?.name ?? ''], ['Total', `€${b.totalAmount?.toFixed(2)}`]];
-                                const csv = rows.map(r => r.join(',')).join('\n');
+                                // "Total" is what the customer was actually charged
+                                // (Payment.amount once PAID, net of refunds); before
+                                // the charge it is the amount due, labelled as such.
+                                const rows = [
+                                  ['Invoice', invoiceNo],
+                                  ['Date', date],
+                                  ['Service', b.quote?.request?.category?.name ?? 'Service'],
+                                  ['Pro', b.provider?.user?.name ?? ''],
+                                  ['Service price', `€${amounts.price.toFixed(2)}`],
+                                  ['Service fee', `€${amounts.fee.toFixed(2)}`],
+                                  ...(Number(b.payment?.refundedAmount) > 0 ? [['Refunded', `€${Number(b.payment.refundedAmount).toFixed(2)}`]] : []),
+                                  [isPaid ? 'Total paid' : 'Total due', `€${(isPaid ? paid : amounts.total).toFixed(2)}`],
+                                  ['Payment status', payStatus ?? ''],
+                                ];
+                                const csv = rows.map(r => r.map(csvCell).join(',')).join('\n');
                                 const blob = new Blob([csv], { type: 'text/csv' });
                                 const url = URL.createObjectURL(blob);
                                 const a = document.createElement('a'); a.href = url; a.download = `${invoiceNo}.csv`; a.click(); URL.revokeObjectURL(url);
@@ -326,49 +357,6 @@ export default function AccountPage({
                   </div>
                 )}
               </div>
-
-              {/* Credits — expands to a quiet balance row */}
-              <div>
-                <SettingsRow
-                  icon={Gift}
-                  label={t.accountPage.credits}
-                  sub={`€0.00 ${t.accountPage.creditsAvailable}`}
-                  onClick={() => setShowCredits(v => !v)}
-                  trailing={
-                    <ChevronRight
-                      className={cn(
-                        'w-3.5 h-3.5 text-ink-dim/40 shrink-0 transition-transform duration-200',
-                        showCredits && 'rotate-90'
-                      )}
-                    />
-                  }
-                />
-
-                {showCredits && (
-                  <div className="border-t border-border-dim bg-surface-alt/40 px-4 py-4 space-y-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <p className="text-xs font-semibold text-ink-sub">{t.accountPage.creditBalance}</p>
-                      <p className="text-lg font-bold text-brand leading-none">€0.00</p>
-                    </div>
-                    <p className="text-2xs text-ink-dim leading-relaxed">{t.accountPage.creditsHint}</p>
-                    {referralLink && (
-                      <div className="flex items-center gap-2">
-                        <span className="text-2xs text-ink-sub flex-1 truncate font-mono">{referralLink}</span>
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => {
-                            navigator.clipboard?.writeText(referralLink);
-                            toast.success(t.accountPage.copied);
-                          }}
-                        >
-                          {t.accountPage.copy}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
             </Section>
 
             {/* Services */}
@@ -379,7 +367,6 @@ export default function AccountPage({
 
             {/* Support */}
             <Section title={t.accountPage.navSupport} id="support">
-              <SettingsRow icon={MessageCircle} label={t.accountPage.chatWithUs}     sub={t.accountPage.chatWithUsSub}     href="mailto:support@aladdin.lt" />
               <SettingsRow icon={HelpCircle}    label={t.accountPage.helpCentre}     sub={t.accountPage.helpCentreSub}     href="/support" />
               {/* /bookings is a plain list with no reporting affordance — the
                   report-an-issue flow lives on the Help Centre. */}

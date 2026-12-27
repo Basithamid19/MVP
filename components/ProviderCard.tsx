@@ -97,7 +97,12 @@ export function ProviderCard({
     .filter((n) => !isNaN(n) && n > 0);
   const fromPrice = offeringPrices.length ? Math.min(...offeringPrices) : null;
 
-  const rating = typeof provider.ratingAvg === 'number' ? provider.ratingAvg.toFixed(1) : '—';
+  // A star rating is only shown once there are visible reviews behind it
+  // (_count.reviews counts visible reviews only — lib/public-providers.ts).
+  // Payloads without _count fall back to the old behaviour.
+  const visibleReviews = provider._count?.reviews;
+  const hasRating = typeof provider.ratingAvg === 'number' && (visibleReviews == null ? provider.ratingAvg > 0 : visibleReviews > 0);
+  const rating = hasRating ? provider.ratingAvg.toFixed(1) : null;
   const jobs   = provider.completedJobs ?? 0;
 
   const bio = provider.bio && provider.bio.trim().length >= 20
@@ -114,8 +119,14 @@ export function ProviderCard({
 
   const ratingRow = (
     <div className="flex items-center gap-1 text-2xs min-w-0">
-      <Star className="w-3 h-3 text-caution fill-caution shrink-0" />
-      <span className="font-bold text-ink">{rating}</span>
+      {rating ? (
+        <>
+          <Star className="w-3 h-3 text-caution fill-caution shrink-0" />
+          <span className="font-bold text-ink">{rating}</span>
+        </>
+      ) : (
+        <span className="font-semibold text-ink-sub">{t.meetPros.noReviewsYet}</span>
+      )}
       <span className="text-ink-dim truncate">· {jobs} {t.meetPros.jobs}</span>
     </div>
   );

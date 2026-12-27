@@ -5,7 +5,7 @@ import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import CustomerLayout from '@/components/CustomerLayout';
 import {
-  Avatar, DomainStatusBadge, EmptyState, PageHeader, SkeletonCard, buttonVariants,
+  Avatar, DomainStatusBadge, EmptyState, PageHeader, SkeletonCard, StatusBadge, buttonVariants,
 } from '@/components/ui';
 import { Clock, Star, FileText, Search } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -29,8 +29,9 @@ export default function BookingsClient({
   useEffect(() => {
     // middleware owns the auth gate here; client 'unauthenticated' may be transient.
     if (status !== 'authenticated') return;
-    // Server already rendered us with bookings — skip the refetch on first mount.
-    if (hasInitial) { setLoading(false); return; }
+    // Server already rendered us with bookings — skip the refetch on first mount
+    // (`loading` already starts false via useState(!hasInitial)).
+    if (hasInitial) return;
     // Retried on cold-start / 5xx so a single blip doesn't show "no bookings"
     // to a customer who has bookings.
     fetchJsonOr<any[]>('/api/bookings', [])
@@ -125,6 +126,13 @@ function BookingCard({ b }: { b: any }) {
       <div className="shrink-0 flex flex-col items-end gap-1.5">
         <span className="font-bold text-sm text-ink leading-tight">€{b.totalAmount?.toFixed(2)}</span>
         <DomainStatusBadge kind="booking" status={b.status} dict={t} />
+        {/* Customer action needed — read from the payment / completion fields */}
+        {b.payment?.status === 'PAYMENT_FAILED' && (
+          <DomainStatusBadge kind="payment" status="PAYMENT_FAILED" dict={t} />
+        )}
+        {b.completionRequestedAt && ONGOING.includes(b.status) && (
+          <StatusBadge variant="warning" label={t.lifecycle.confirmBtn} />
+        )}
         {rating !== null && (
           <span className="flex items-center gap-1 text-2xs font-semibold text-ink-sub">
             <Star className="w-3 h-3 text-brand fill-current" /> {rating.toFixed(1)}

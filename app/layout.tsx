@@ -19,7 +19,7 @@ const manrope = Manrope({
 
 export const metadata: Metadata = {
   title: 'Aladdin — Trusted Local Professionals',
-  description: 'Find and book verified local service professionals in Vilnius. Transparent pricing, real reviews, fast response.',
+  description: "Find and book ID-verified local service professionals in Vilnius. Upfront quotes, reviews from completed bookings, and you're charged only after the job is confirmed complete.",
 };
 
 export default function RootLayout({children}: {children: React.ReactNode}) {

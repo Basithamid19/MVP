@@ -117,13 +117,18 @@ const BOOKING_VARIANT: Record<string, BadgeVariant> = {
   CANCELED:    'danger',
 };
 
+// PROCESSING: legacy value, read-only (see lib/status-labels.ts).
 const PAYMENT_VARIANT: Record<string, BadgeVariant> = {
-  PENDING:        'warning',
-  DEPOSIT_HELD:   'info',
-  PROCESSING:     'info',
-  PAID:           'success',
-  REFUNDED:       'neutral',
-  PARTIAL_REFUND: 'neutral',
+  PENDING:          'warning',
+  DEPOSIT_HELD:     'info',
+  PROCESSING:       'info',
+  PAID:             'success',
+  PAYMENT_FAILED:   'danger',
+  RELEASED:         'neutral',
+  CANCELLATION_FEE: 'warning',
+  ACTION_REQUIRED:  'warning',
+  REFUNDED:         'neutral',
+  PARTIAL_REFUND:   'neutral',
 };
 
 export function statusVariant(

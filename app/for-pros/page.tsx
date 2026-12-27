@@ -7,27 +7,31 @@ import { buttonVariants } from '@/components/ui';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import { StatsBand, ValueCard, CtaCard, MarketingSectionHeader } from '@/components/marketing';
+import { getPublicStats, statsBandRows } from '@/lib/public-stats';
+
+// Stats are real counts (lib/public-stats.ts); refresh every 5 minutes.
+export const revalidate = 300;
 
 const BENEFITS = [
   {
     icon: Users,
-    title: 'Verified local leads',
-    desc: 'Get notified the moment a relevant job is posted in your area. No cold calling — customers come to you.',
+    title: 'Local leads',
+    desc: 'Get notified when a customer posts a job in your categories. No cold calling — customers come to you.',
   },
   {
     icon: ShieldCheck,
-    title: 'Trust-building badge',
-    desc: 'Complete verification to earn a trusted pro badge. Verified providers get up to 3x more visibility in search.',
+    title: 'Verified badge',
+    desc: 'Upload your ID and a selfie for our team to review. Only verified pros appear in search and can send quotes.',
   },
   {
     icon: DollarSign,
-    title: 'Fast weekly payouts',
-    desc: 'Get paid every Monday via SEPA bank transfer. No chasing invoices — we handle payments for you.',
+    title: 'Keep 100% of your price',
+    desc: "Aladdin's 15% service fee is paid by the customer. Payments are processed by Stripe, a licensed payment provider, and paid out to your bank account.",
   },
   {
     icon: Star,
     title: 'Build your reputation',
-    desc: 'Collect verified reviews from real customers. Your rating and reviews are visible on your public profile.',
+    desc: 'Collect reviews from customers whose jobs you completed. Your rating and reviews are visible on your public profile.',
   },
   {
     icon: Clock,
@@ -37,31 +41,27 @@ const BENEFITS = [
   {
     icon: BadgeCheck,
     title: 'Your own profile page',
-    desc: 'Showcase your skills, certifications, photos, and reviews. Customers can find and book you directly.',
+    desc: 'Show your services, prices, availability, and reviews. Customers can find you and send you a request directly.',
   },
 ];
 
 const STEPS = [
   { step: '1', title: 'Create your account', desc: 'Sign up in under 2 minutes with your email.' },
-  { step: '2', title: 'Complete verification', desc: 'Upload your ID and get verified to start receiving leads.' },
+  { step: '2', title: 'Complete verification', desc: 'Upload your ID and a selfie. Once our team approves them, you can send quotes.' },
   { step: '3', title: 'Set up your profile', desc: 'Add your services, pricing, bio, and availability.' },
   { step: '4', title: 'Start getting jobs', desc: 'Receive leads, send quotes, and grow your business.' },
 ];
 
-/* First two stats match /about verbatim — same numbers, same labels. */
-const STATS = [
-  { value: '100+',   label: 'Verified Pros' },
-  { value: '2,400+', label: 'Jobs Completed' },
-  { value: '<1 hr',  label: 'Avg. Response' },
-];
-
 const PILLS = [
-  { icon: CheckCircle2, label: 'Verified local leads' },
-  { icon: BadgeCheck,   label: 'Trust-building badge' },
-  { icon: Zap,          label: 'Fast weekly payouts' },
+  { icon: CheckCircle2, label: 'Local leads' },
+  { icon: BadgeCheck,   label: 'Verified badge' },
+  { icon: Zap,          label: 'Keep 100% of your price' },
 ];
 
-export default function ForProsPage() {
+export default async function ForProsPage() {
+  // Same real numbers as /about; a stat with no data is omitted.
+  const stats = statsBandRows(await getPublicStats());
+
   return (
     <div className="min-h-screen bg-card">
 
@@ -77,8 +77,8 @@ export default function ForProsPage() {
             Get more local jobs<br className="hidden sm:block" /> in Vilnius
           </h1>
           <p className="text-ink-sub text-base sm:text-lg leading-relaxed mb-8 max-w-lg mx-auto">
-            Join hundreds of local pros already growing their business on Aladdin.
-            Receive verified leads, build trust with customers, and get paid on time.
+            Grow your business with Aladdin. Receive leads from customers in Vilnius,
+            build trust with reviews, and get paid through Stripe.
           </p>
 
           {/* Benefit pills */}
@@ -94,11 +94,11 @@ export default function ForProsPage() {
           <Link href="/register" className={buttonVariants({ variant: 'primary', size: 'xl' })}>
             Join as a Pro <ArrowRight className="w-5 h-5" />
           </Link>
-          <p className="text-xs text-ink-dim mt-4">Free to join · No monthly fees · 12% per completed job</p>
+          <p className="text-xs text-ink-dim mt-4">Free to join · No monthly fees · You keep 100% of your price</p>
         </div>
       </section>
 
-      <StatsBand stats={STATS} />
+      <StatsBand stats={stats} />
 
       {/* Benefits grid */}
       <section className="py-16 sm:py-24 bg-card">
@@ -134,7 +134,7 @@ export default function ForProsPage() {
 
       <CtaCard
         title="Ready to grow your business?"
-        desc="Join Aladdin today and start receiving verified leads from customers in Vilnius."
+        desc="Join Aladdin today and start receiving leads from customers in Vilnius."
         cta="Join as a Pro"
         href="/register"
         note="Free to join · No monthly fees · Cancel anytime"

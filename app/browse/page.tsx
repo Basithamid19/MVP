@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { publicImage } from '@/lib/safe-image';
+import { LISTED_PROVIDER_WHERE, PUBLIC_PROVIDER_SELECT, compareTopRated } from '@/lib/public-providers';
 import BrowseClient from './BrowseClient';
 
 // This route reads the URL's `?category=…` and per-request is user-agnostic —
@@ -7,32 +8,16 @@ import BrowseClient from './BrowseClient';
 // filters, so `dynamic` is left on to keep RSC data behind session/CDN rules.
 export const dynamic = 'force-dynamic';
 
-// Explicit, migration-safe select. Mirror of BROWSE_SELECT in
-// app/api/providers/route.ts — kept in sync there. Covers only columns
-// guaranteed to exist across every migration state.
-const BROWSE_SELECT = {
-  id: true,
-  userId: true,
-  bio: true,
-  serviceArea: true,
-  languages: true,
-  ratingAvg: true,
-  completedJobs: true,
-  isVerified: true,
-  verificationTier: true,
-  responseTime: true,
-  user: { select: { id: true, name: true, image: true } },
-  categories: { select: { id: true, name: true, slug: true } },
-} as const;
-
 async function getInitialProviders(category: string | undefined) {
   try {
-    const where: Record<string, unknown> = {};
+    // Same visibility rule + select as /api/providers (lib/public-providers.ts):
+    // verified providers only, with a visible-review count.
+    const where: Record<string, unknown> = { ...LISTED_PROVIDER_WHERE };
     if (category) where.categories = { some: { slug: category } };
 
     const providers = await prisma.providerProfile.findMany({
       where,
-      select: BROWSE_SELECT,
+      select: PUBLIC_PROVIDER_SELECT,
       orderBy: { ratingAvg: 'desc' },
       // Same bound as /api/providers — this RSC payload is inlined into the
       // HTML, so an unbounded list is paid twice (flight data + client refetch).
@@ -43,6 +28,7 @@ async function getInitialProviders(category: string | undefined) {
     // client (lib/safe-image.ts); the UI falls back to avatarUrl(name).
     const withUser = providers
       .filter(p => p.user != null)
+      .sort(compareTopRated)
       .map(p => ({ ...p, user: { ...p.user, image: publicImage(p.user.image) } }));
     return JSON.parse(JSON.stringify(withUser));
   } catch (err) {

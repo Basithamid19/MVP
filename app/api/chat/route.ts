@@ -526,7 +526,7 @@ export async function POST(request: Request) {
       const confirmed = await hasConfirmedBookingBetween(pairIds);
       if (!confirmed) {
         return NextResponse.json(
-          { error: 'Messaging unlocks once your booking is confirmed (deposit paid).', locked: true },
+          { error: 'Messaging unlocks once your booking is secured (card hold placed).', locked: true },
           { status: 403 },
         );
       }
