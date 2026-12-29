@@ -17,6 +17,7 @@ export const lt: Dictionary = {
     eyebrow: 'Patikimi vietiniai meistrai Vilniuje',
     headline: 'Jūsų namai — mūsų rūpestis.',
     headlineHighlight: 'Visada patikimai.',
+    subheadline: 'Užsakykite patikrintus vietinius meistrus remontui, valymui, perkraustymui ir kitiems darbams.',
     searchPlaceholder: 'Kokios pagalbos reikia?',
     search: 'Ieškoti',
     popular: 'Populiaru:',
@@ -55,17 +56,14 @@ export const lt: Dictionary = {
   },
 
   howItWorks: {
-    title: 'Nuo varvančio čiaupo iki atlikto darbo.',
+    title: 'Nuo varvančio čiaupo iki',
     step1: { title: 'Aprašykite darbą', desc: 'Parašykite, kas nutiko, pridėkite nuotrauką ir pasirinkite laiką.' },
     step2: { title: 'Palyginkite pasiūlymus', desc: 'Patvirtinti meistrai atsiunčia kainą. Išsirinkite tinkamiausią.' },
     step3: { title: 'Užsakykite meistrą', desc: 'Užsakymą užtikrina nedidelė rezervacija kortelėje. Mokate po darbo.' },
     exampleDesc: 'Virtuvės čiaupas varva jau dvi dienas.',
-    view: 'Žiūrėti',
-    accept: 'Priimti',
     aboutOneHour: 'Apie 1 val.',
     aboutTwoHours: 'Apie 2 val.',
     booked: 'Užsakyta',
-    when: 'Ketvirtadienio rytas',
     chatOpen: 'Galite rašyti meistrui',
     chargedToday: 'Šiandien nuskaičiuota',
     holdOnly: 'Tik laikina {amount} rezervacija',
@@ -75,6 +73,10 @@ export const lt: Dictionary = {
     exampleNote: 'Vardai, kainos ir įvertinimai yra pavyzdiniai.',
     play: 'Leisti',
     pause: 'Pristabdyti',
+    accent: 'atlikto darbo.',
+    subtitle: 'Išbandykite: pakeiskite aprašymą, laiką ar pasiūlymą ir matysite, kaip keičiasi užsakymas.',
+    selected: 'Pasirinkta',
+    when: { morning: 'Ketvirtadienio rytas', afternoon: 'Ketvirtadienio diena', evening: 'Ketvirtadienio vakaras' },
   },
 
   meetPros: {
@@ -88,11 +90,38 @@ export const lt: Dictionary = {
     viewProfile: 'Žiūrėti profilį',
   },
 
-  testimonials: {
-    label: 'Atsiliepimai',
-    title: 'Ką sako mūsų klientai',
-    subtitle: 'Naujausi klientų, užsakiusių per Aladdin, atsiliepimai.',
-    seeMore: 'Žiūrėti meistrus ir jų atsiliepimus',
+  siteNav: {
+    services: 'Paslaugos',
+    topRated: 'Geriausi',
+    findAPro: 'Rasti meistrą',
+    howItWorks: 'Kaip tai veikia',
+  },
+
+  topPros: {
+    title: 'Geriausiai įvertinti',
+    accent: 'Vilniuje.',
+    subtitle: 'Visų meistrų tapatybė patvirtinta. Rikiuojame pagal klientų atsiliepimus ir atliktus darbus.',
+    viewAllCount: 'Visi meistrai ({n})',
+    directory: 'Visas meistrų sąrašas',
+    hint: 'Pasirinkite meistrą peržiūrai',
+    rating: 'Įvertinimas',
+    noRating: 'Naujas',
+    completed: 'Atlikta',
+    startingRate: 'Kaina nuo',
+    byQuote: 'Pagal pasiūlymą',
+    perHour: '/val.',
+    jobsOne: 'Darbų: {n}',
+    jobsMany: 'Darbų: {n}',
+    requestQuote: 'Prašyti pasiūlymo',
+    fullProfile: 'Visas profilis',
+    preview: 'Greita peržiūra: {name}',
+    close: 'Uždaryti',
+  },
+
+  closing: {
+    title: 'Kai namams prireiks',
+    accent: 'pagalbos.',
+    browse: 'Peržiūrėti meistrus',
   },
 
   footer: {
@@ -280,9 +309,10 @@ export const lt: Dictionary = {
     price: 'Meistro kaina',
     fee: 'Paslaugos mokestis',
     total: 'Iš viso',
-    holdReleased: '{amount} rezervacija atšaukiama automatiškai.',
-    due: 'Mokėti {amount}',
     holdNote: 'Rezervuota suma nuskaičiuojama tik tada, jei užsakymą atšaukiate vėlai arba meistras jūsų neranda sutartu laiku.',
+    stage1: 'Kortelėje rezervuota {hold}. Dar nieko nesumokėjote.',
+    stage2: 'Vis dar niekas nenuskaičiuota. Jei kas ne taip, praneškite, ir mokėjimas palauks.',
+    stage3: 'Patvirtinate darbą, rezervacija atšaukiama ir nuskaičiuojama {total}.',
   },
 
   trustBanner: {
@@ -290,23 +320,18 @@ export const lt: Dictionary = {
   },
 
   browse: {
-    title: 'Rasti specialistus',
-    subtitle: 'Naršykite patvirtintus vietinius specialistus Vilniuje',
+    title: 'Raskite',
+    subtitle: 'Specialistai Vilniuje, kurių tapatybė patvirtinta.',
     all: 'Visi',
     topRated: 'Geriausiai įvertinti',
-    mostReviewed: 'Daugiausiai atsiliepimų',
-    searchPlaceholder: 'Ieškoti pagal vardą ar paslaugą...',
+    searchPlaceholder: 'Pvz., „varva čiaupas“ arba vardas',
     noProvidersFound: 'Specialistų nerasta',
-    completedJobs: 'atlikti darbai',
-    filters: 'Filtrai',
     categoriesLabel: 'Kategorijos',
     sortByLabel: 'Rūšiuoti pagal',
-    professionalFound: 'rastas specialistas',
-    professionalsFound: 'rasti specialistai',
     tryDifferent: 'Pabandykite kitą kategoriją ar paieškos frazę.',
     clearFilters: 'Išvalyti filtrus',
-    clearAll: 'Išvalyti visus',
-    showResults: 'Rodyti rezultatus',
+    accent: 'meistrą.',
+    mostJobs: 'Daugiausia darbų',
   },
 
   categoryPage: {

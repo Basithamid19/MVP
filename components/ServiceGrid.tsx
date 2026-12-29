@@ -2,18 +2,19 @@
 
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import { bodyFont, serifFont } from '@/lib/home-fonts';
+import { serifFont } from '@/lib/home-fonts';
 import { useLocale, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /* One data row drives every breakpoint: plain photo tiles in two columns on
- * phones, white cards from md, and from lg two equal cards over four small
- * ones, kept short so the photos don't push the rest off the first screen. Photos live at /images/services/<cardKey>.jpg; copy comes from
+ * phones, white cards from md, and from lg a 7/5 pair over four small ones.
+ * Photo heights stay short so the lead card doesn't push the rest off the
+ * first screen. Photos live at /images/services/<cardKey>.jpg; copy comes from
  * t.serviceCards; priceFrom is in EUR. Classes are written out in full because
  * Tailwind scans source text. */
 const SERVICES = [
-  { slug: 'plumber',            cardKey: 'plumbing',   priceFrom: 40, span: 'lg:col-span-6', large: true  },
-  { slug: 'cleaning',           cardKey: 'cleaning',   priceFrom: 30, span: 'lg:col-span-6', large: true  },
+  { slug: 'plumber',            cardKey: 'plumbing',   priceFrom: 40, span: 'lg:col-span-7', large: true  },
+  { slug: 'cleaning',           cardKey: 'cleaning',   priceFrom: 30, span: 'lg:col-span-5', large: true  },
   { slug: 'electrician',        cardKey: 'electrical', priceFrom: 45, span: 'lg:col-span-3', large: false },
   { slug: 'handyman',           cardKey: 'repairs',    priceFrom: 35, span: 'lg:col-span-3', large: false },
   { slug: 'moving-help',        cardKey: 'logistics',  priceFrom: 50, span: 'lg:col-span-3', large: false },
@@ -25,7 +26,7 @@ export default function ServiceGrid() {
   const serif = serifFont(useLocale().locale);
 
   return (
-    <div className={cn(bodyFont.className, 'grid grid-cols-2 gap-x-3.5 gap-y-6 md:gap-6 lg:grid-cols-12')}>
+    <div className={"grid grid-cols-2 gap-x-3.5 gap-y-6 md:gap-6 lg:grid-cols-12"}>
       {SERVICES.map(({ slug, cardKey, priceFrom, span, large }) => {
         const { title, desc } = t.serviceCards[cardKey];
         return (
@@ -47,9 +48,10 @@ export default function ServiceGrid() {
                 <h3 className={cn(serif.className, 'text-lg md:text-xl font-medium tracking-[-0.01em] leading-tight text-ink', large && 'lg:text-2xl')}>{title}</h3>
                 <p className="hidden md:block mt-1 text-base leading-normal text-ink-sub">{desc}</p>
               </div>
-              <div className={cn('flex items-center justify-between gap-4 mt-1 md:mt-auto md:pt-5', large && 'lg:mt-0 lg:pt-0 lg:shrink-0')}>
-                <span className="text-sm md:text-base text-ink-sub md:font-medium md:text-brand-deep">{t.services.priceFrom} €{priceFrom}</span>
-                <span aria-hidden="true" className="hidden md:flex w-9 h-9 rounded-full bg-canvas text-ink items-center justify-center group-hover:bg-brand-deep group-hover:text-white transition-colors duration-150">
+              {!large && <div aria-hidden="true" className="hidden lg:block mt-auto mb-4 pt-4 border-b border-border" />}
+              <div className={cn('flex items-center justify-between gap-4 mt-1 md:mt-auto md:pt-4 lg:mt-0 lg:pt-0', large && 'lg:shrink-0')}>
+                <span className="text-sm md:text-base tabular-nums text-ink-sub md:font-medium md:text-brand">{t.services.priceFrom} €{priceFrom}</span>
+                <span aria-hidden="true" className="hidden md:flex w-9 h-9 rounded-full border border-border text-ink items-center justify-center group-hover:border-brand group-hover:bg-brand group-hover:text-white transition-colors duration-150">
                   <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />
                 </span>
               </div>

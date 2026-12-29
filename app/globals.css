@@ -89,6 +89,10 @@
 
   /* Slideshow progress — duration must match SLIDE_MS in HowItWorks.tsx */
   --animate-slide-fill: slide-fill 5s linear both;
+  --animate-drawer-in: drawer-in 250ms var(--ease-out-quart);
+  @keyframes drawer-in {
+    from { transform: translateX(100%); }
+  }
   @keyframes slide-fill {
     from { width: 0; }
     to   { width: 100%; }
@@ -159,6 +163,27 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Editorial theme — homepage and Find a pro. Re-points the shared tokens for
+   everything inside, so components keep using bg-canvas, text-ink, bg-brand…
+   ───────────────────────────────────────────────────────────────────────────── */
+.editorial {
+  --color-canvas:      #f6f4ef;   /* warm ivory         */
+  --color-surface-alt: #efece4;   /* warm stone         */
+  --color-tile-sand:   #ece6db;   /* travertine         */
+  --color-tile-mist:   #e6ece9;   /* sage mist          */
+  --color-brand:       #1c4438;   /* pine, sole accent  */
+  --color-brand-dark:  #143329;
+  --color-brand-deep:  #1c4438;
+  --color-brand-muted: #e6ece9;
+  --color-ink:         #15201c;
+  --color-ink-sub:     #56615c;
+  --color-ink-dim:     #6b756f;
+  --color-border:      #e5e1d8;
+  --color-border-dim:  #e5e1d8;
+  color: var(--color-ink);
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────

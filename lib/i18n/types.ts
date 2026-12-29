@@ -19,6 +19,7 @@ export interface Dictionary {
     eyebrow: string;
     headline: string;
     headlineHighlight: string;
+    subheadline: string;
     searchPlaceholder: string;
     search: string;
     popular: string;
@@ -65,12 +66,9 @@ export interface Dictionary {
     step2: { title: string; desc: string };
     step3: { title: string; desc: string };
     exampleDesc: string;
-    view: string;
-    accept: string;
     aboutOneHour: string;
     aboutTwoHours: string;
     booked: string;
-    when: string;
     chatOpen: string;
     chargedToday: string;
     holdOnly: string;
@@ -80,6 +78,10 @@ export interface Dictionary {
     exampleNote: string;
     play: string;
     pause: string;
+    accent: string;
+    subtitle: string;
+    selected: string;
+    when: { morning: string; afternoon: string; evening: string };
   };
 
   // Meet our pros
@@ -94,12 +96,38 @@ export interface Dictionary {
     viewProfile: string;
   };
 
-  // Testimonials
-  testimonials: {
-    label: string;
+  siteNav: {
+    services: string;
+    topRated: string;
+    findAPro: string;
+    howItWorks: string;
+  };
+
+  topPros: {
     title: string;
+    accent: string;
     subtitle: string;
-    seeMore: string;
+    viewAllCount: string;
+    directory: string;
+    hint: string;
+    rating: string;
+    noRating: string;
+    completed: string;
+    startingRate: string;
+    byQuote: string;
+    perHour: string;
+    jobsOne: string;
+    jobsMany: string;
+    requestQuote: string;
+    fullProfile: string;
+    preview: string;
+    close: string;
+  };
+
+  closing: {
+    title: string;
+    accent: string;
+    browse: string;
   };
 
   // Footer
@@ -303,9 +331,10 @@ export interface Dictionary {
     price: string;
     fee: string;
     total: string;
-    holdReleased: string;
-    due: string;
     holdNote: string;
+    stage1: string;
+    stage2: string;
+    stage3: string;
   };
 
   // Trust banner (carousel + Built for Trust section)
@@ -319,19 +348,14 @@ export interface Dictionary {
     subtitle: string;
     all: string;
     topRated: string;
-    mostReviewed: string;
     searchPlaceholder: string;
     noProvidersFound: string;
-    completedJobs: string;
-    filters: string;
     categoriesLabel: string;
     sortByLabel: string;
-    professionalFound: string;
-    professionalsFound: string;
     tryDifferent: string;
     clearFilters: string;
-    clearAll: string;
-    showResults: string;
+    accent: string;
+    mostJobs: string;
   };
 
   // Category landing page (app/category/[slug])

@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { publicImage } from '@/lib/safe-image';
 import { LISTED_PROVIDER_WHERE, PUBLIC_PROVIDER_SELECT, compareTopRated } from '@/lib/public-providers';
+import { SAMPLE_PROS, SAMPLE_DATA_ON } from '@/lib/sample-pros';
 import BrowseClient from './BrowseClient';
 
 // This route reads the URL's `?category=…` and per-request is user-agnostic —
@@ -9,6 +10,7 @@ import BrowseClient from './BrowseClient';
 export const dynamic = 'force-dynamic';
 
 async function getInitialProviders(category: string | undefined) {
+  if (SAMPLE_DATA_ON) return SAMPLE_PROS;
   try {
     // Same visibility rule + select as /api/providers (lib/public-providers.ts):
     // verified providers only, with a visible-review count.
@@ -47,5 +49,5 @@ export default async function Page({
     ? await (searchParams as Promise<{ category?: string }>)
     : (searchParams as { category?: string });
   const initialProviders = await getInitialProviders(params?.category);
-  return <BrowseClient initialProviders={initialProviders} />;
+  return <BrowseClient initialProviders={initialProviders} sample={SAMPLE_DATA_ON} />;
 }
