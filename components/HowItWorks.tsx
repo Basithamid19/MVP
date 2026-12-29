@@ -49,7 +49,7 @@ function DescribePreview() {
 function OtherQuote({ price, who, time }: { price: number; who: string; time: string }) {
   const h = useTranslation().howItWorks;
   return (
-    <div className="mx-3 xl:mx-9 px-4 py-3 rounded-card bg-card/70 flex items-center justify-between gap-3">
+    <div className="mx-3 xl:mx-5 px-4 py-3 rounded-card bg-card/70 flex items-center justify-between gap-3">
       <div className="min-w-0">
         <p className={cn(displayFont.className, 'text-xl font-semibold tracking-[-0.03em] leading-tight text-ink-sub')}>{eur(price)}</p>
         <p className="text-xs text-ink-sub mt-0.5">{who} · {time}</p>
@@ -69,9 +69,11 @@ function QuotesPreview() {
           <img src="/images/home/example-pro.jpg" alt="" width={36} height={36} loading="lazy" className="w-9 h-9 rounded-full object-cover" />
           <p className={cn(displayFont.className, 'text-3xl font-semibold tracking-[-0.04em] leading-none')}>{eur(EXAMPLE.price)}</p>
         </div>
-        <span className="xl:row-span-2 px-4 py-2.5 rounded-input bg-brand text-white text-sm font-semibold">{h.accept}</span>
-        <p className="col-span-2 xl:col-span-1 flex flex-wrap items-center gap-1 text-xs">
-          Marco R. · <Star className="w-3.5 h-3.5 text-brand fill-brand" /> 4.9 · {h.aboutOneHour}
+        <span className="px-4 py-2.5 rounded-input bg-brand text-white text-sm font-semibold">{h.accept}</span>
+        <p className="col-span-2 flex flex-wrap items-center gap-1 text-xs">
+          <span>Marco R. ·</span>
+          <span className="flex items-center gap-1"><Star className="w-3.5 h-3.5 text-brand fill-brand" /> 4.9 ·</span>
+          <span>{h.aboutOneHour}</span>
         </p>
       </div>
       <OtherQuote price={75} who="Daniel K." time={h.aboutTwoHours} />
@@ -89,7 +91,10 @@ function BookedPreview() {
         </span>
         <div className="min-w-0">
           <p className={cn(displayFont.className, 'text-lg font-semibold tracking-[-0.02em] leading-tight')}>{h.booked}</p>
-          <p className="text-xs text-ink-sub mt-0.5">{p.exampleTitle} · Marco R.</p>
+          <p className="text-xs text-ink-sub mt-0.5">
+            <span className="inline-block">{p.exampleTitle} ·</span>{' '}
+            <span className="inline-block">Marco R.</span>
+          </p>
         </div>
       </div>
       <p className="flex items-center gap-2.5 py-2 text-sm"><CalendarDays className="w-4 h-4 shrink-0 text-brand" strokeWidth={1.75} />{h.when}</p>
@@ -235,53 +240,56 @@ export default function HowItWorks() {
   const steps: Step[] = [h.step1, h.step2, h.step3];
 
   return (
-    <section className={cn(bodyFont.className, 'bg-canvas py-10 lg:px-4 lg:pt-4 lg:pb-16')}>
-      {/* lg+: framed panel, slightly wider than the page column so its content
-          still lines up with the sections above and below. */}
-      <div className="mx-auto max-w-[90rem] lg:py-20 lg:rounded-hero lg:border lg:border-border lg:shadow-card">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          <h2 className={cn(displayFont.className, 'text-4xl lg:text-5xl font-semibold tracking-[-0.04em] [word-spacing:0.07em] leading-[1.06] text-ink')}>{h.title}</h2>
-          <Link
-            href="/requests/new"
-            className="hidden lg:flex shrink-0 items-center gap-2.5 h-13 px-6 rounded-input bg-brand hover:bg-brand-dark text-white font-semibold shadow-elevated transition-colors duration-150"
-          >
-            {t.heroCard.postRequestTitle} <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
+    <section className={cn(bodyFont.className, 'bg-canvas py-10 lg:pt-4 lg:pb-16')}>
+      {/* lg+: framed panel with the same edges, padding and radius as
+          TrustPanel above it — change both together. Below lg the children
+          carry their own gutters so the slideshow can run edge to edge. */}
+      <div className="max-w-7xl mx-auto lg:px-8">
+        <div className="lg:p-10 xl:p-16 lg:rounded-panel lg:border lg:border-border lg:shadow-card">
+          <div className="px-4 sm:px-6 lg:px-0 flex items-center justify-between gap-8">
+            <h2 className={cn(displayFont.className, 'text-4xl lg:text-5xl font-semibold tracking-[-0.04em] [word-spacing:0.07em] leading-[1.06] text-ink')}>{h.title}</h2>
+            <Link
+              href="/requests/new"
+              className="hidden lg:flex shrink-0 items-center gap-2.5 h-13 px-6 rounded-input bg-brand hover:bg-brand-dark text-white font-semibold shadow-elevated transition-colors duration-150"
+            >
+              {t.heroCard.postRequestTitle} <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
 
-        <Slideshow steps={steps} />
+          <Slideshow steps={steps} />
 
-        <ol className="hidden lg:grid grid-cols-3 gap-x-6 max-w-7xl mx-auto px-8 mt-12">
-          {steps.map(({ title, desc }, i) => {
-            const Preview = PREVIEWS[i];
-            return (
-              <li key={title} className="min-w-0 grid row-span-2 grid-rows-subgrid">
-                <div aria-hidden="true" className={cn('relative isolate overflow-hidden h-full min-h-[21.5rem] px-4 py-8 flex items-center justify-center rounded-panel', TILES[i])}>
-                  {i === steps.length - 1 && <div className={cn('absolute inset-0 -z-10', GLOW)} />}
-                  <Preview />
-                </div>
-                <div className="flex gap-3.5 mt-5">
-                  <span className="w-7 h-7 shrink-0 rounded-full border border-brand text-brand text-sm font-semibold flex items-center justify-center">{i + 1}</span>
-                  <div>
-                    <h3 className={cn(displayFont.className, 'text-xl font-semibold tracking-[-0.02em] leading-7 text-ink')}>{title}</h3>
-                    <p className="text-base leading-normal text-balance text-ink-sub mt-1">{desc}</p>
+          <ol className="hidden lg:grid grid-cols-3 gap-x-6 mt-12">
+            {steps.map(({ title, desc }, i) => {
+              const Preview = PREVIEWS[i];
+              return (
+                <li key={title} className="min-w-0 grid row-span-2 grid-rows-subgrid">
+                  <div aria-hidden="true" className={cn('relative isolate overflow-hidden h-full min-h-[21.5rem] px-4 py-8 flex items-center justify-center rounded-panel', TILES[i])}>
+                    {i === steps.length - 1 && <div className={cn('absolute inset-0 -z-10', GLOW)} />}
+                    <Preview />
                   </div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                  <div className="flex gap-3.5 mt-5">
+                    <span className="w-7 h-7 shrink-0 rounded-full border border-brand text-brand text-sm font-semibold flex items-center justify-center">{i + 1}</span>
+                    <div>
+                      <h3 className={cn(displayFont.className, 'text-xl font-semibold tracking-[-0.02em] leading-7 text-ink')}>{title}</h3>
+                      <p className="text-base leading-normal text-balance text-ink-sub mt-1">{desc}</p>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-7 lg:mt-11">
-          <div className="flex flex-col lg:flex-row lg:items-baseline justify-between gap-x-8 gap-y-3 pt-5 lg:pt-6 border-t border-border">
-            <p className="text-sm lg:text-base text-ink-sub">
-              {h.directBefore}{' '}
-              <Link href="/browse" className="font-semibold text-brand hover:text-brand-dark whitespace-nowrap transition-colors duration-150">
-                {h.directLink} <ArrowRight className="inline w-4 h-4 align-[-3px]" />
-              </Link>{' '}
-              {h.directAfter}
-            </p>
-            <p className="text-xs text-ink-sub shrink-0">{h.exampleNote}</p>
+          <div className="px-4 sm:px-6 lg:px-0 mt-7 lg:mt-11">
+            <div className="flex flex-col lg:flex-row lg:items-baseline justify-between gap-x-8 gap-y-3 pt-5 lg:pt-6 border-t border-border">
+              <p className="text-sm lg:text-base text-ink-sub">
+                {h.directBefore}{' '}
+                <Link href="/browse" className="font-semibold text-brand hover:text-brand-dark whitespace-nowrap transition-colors duration-150">
+                  {h.directLink} <ArrowRight className="inline w-4 h-4 align-[-3px]" />
+                </Link>{' '}
+                {h.directAfter}
+              </p>
+              <p className="text-xs text-ink-sub shrink-0">{h.exampleNote}</p>
+            </div>
           </div>
         </div>
       </div>
