@@ -7,13 +7,13 @@ import { useLocale, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /* One data row drives every breakpoint: plain photo tiles in two columns on
- * phones, white cards from md, and from lg two large cards leading four small
- * ones. Photos live at /images/services/<cardKey>.jpg; copy comes from
+ * phones, white cards from md, and from lg two equal cards over four small
+ * ones, kept short so the photos don't push the rest off the first screen. Photos live at /images/services/<cardKey>.jpg; copy comes from
  * t.serviceCards; priceFrom is in EUR. Classes are written out in full because
  * Tailwind scans source text. */
 const SERVICES = [
-  { slug: 'plumber',            cardKey: 'plumbing',   priceFrom: 40, span: 'lg:col-span-7', large: true  },
-  { slug: 'cleaning',           cardKey: 'cleaning',   priceFrom: 30, span: 'lg:col-span-5', large: true  },
+  { slug: 'plumber',            cardKey: 'plumbing',   priceFrom: 40, span: 'lg:col-span-6', large: true  },
+  { slug: 'cleaning',           cardKey: 'cleaning',   priceFrom: 30, span: 'lg:col-span-6', large: true  },
   { slug: 'electrician',        cardKey: 'electrical', priceFrom: 45, span: 'lg:col-span-3', large: false },
   { slug: 'handyman',           cardKey: 'repairs',    priceFrom: 35, span: 'lg:col-span-3', large: false },
   { slug: 'moving-help',        cardKey: 'logistics',  priceFrom: 50, span: 'lg:col-span-3', large: false },
@@ -34,15 +34,15 @@ export default function ServiceGrid() {
             href={`/requests/new?category=${slug}`}
             className={cn('group min-w-0 flex flex-col md:rounded-panel md:overflow-hidden md:bg-card md:border md:border-border md:hover:shadow-elevated transition-shadow duration-250', span)}
           >
-            <div className={cn('w-full aspect-[4/3] overflow-hidden rounded-card md:rounded-none bg-surface-alt', large && 'lg:aspect-auto lg:h-[24.5rem]')}>
+            <div className={cn('w-full aspect-[4/3] overflow-hidden rounded-card md:rounded-none bg-surface-alt', large ? 'lg:aspect-auto lg:h-[18rem]' : 'lg:aspect-auto lg:h-[11rem]')}>
               <img
                 src={`/images/services/${cardKey}.jpg`}
                 alt=""
-                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-400"
+                className={cn('w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-400', large && 'lg:object-[50%_62%]')}
               />
             </div>
 
-            <div className={cn('flex-1 flex flex-col pt-2.5 md:px-6 md:pt-5 md:pb-5', large && 'lg:flex-row lg:items-end lg:justify-between lg:gap-6 lg:px-7 lg:pt-6 lg:pb-6')}>
+            <div className={cn('flex-1 flex flex-col pt-2.5 md:px-6 md:pt-5 md:pb-5', large && 'lg:flex-row lg:items-end lg:justify-between lg:gap-6 lg:px-7 lg:pt-5 lg:pb-6')}>
               <div className="min-w-0">
                 <h3 className={cn(serif.className, 'text-lg md:text-xl font-medium tracking-[-0.01em] leading-tight text-ink', large && 'lg:text-2xl')}>{title}</h3>
                 <p className="hidden md:block mt-1 text-base leading-normal text-ink-sub">{desc}</p>
