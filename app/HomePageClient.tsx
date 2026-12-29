@@ -8,10 +8,10 @@ import { motion } from 'motion/react';
 import { useSession } from 'next-auth/react';
 import {
   Search, MapPin, Star, ShieldCheck,
-  ArrowRight, Clock,
+  ArrowRight, ArrowUpRight, Clock,
   ChevronLeft, ChevronRight, CheckCircle2, Users, FileText,
   BadgeCheck, Shield,
-  Wrench, Hammer, Truck, Package, ScrollText, BellRing,
+  Wrench, Hammer, ScrollText, BellRing,
 } from 'lucide-react';
 import { buttonVariants, Avatar, AvatarStack } from '@/components/ui';
 import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
@@ -46,67 +46,18 @@ const onPhotoError = (seed: string, w: number, h: number) =>
 
 /* ─── Service cards ─────────────────────────────────────────────────────────
  * One row of data drives one responsive card (mobile snap-carousel → desktop
- * grid). Tint + ink classes are written out in full because Tailwind scans
- * source text — never build them with template strings.
+ * grid). Photos live at /images/services/<cardKey>.jpg; copy comes from the
+ * dictionary (t.serviceCards). `priceFrom` is in EUR.
  * ────────────────────────────────────────────────────────────────────────── */
 type CardKey = 'plumbing' | 'electrical' | 'cleaning' | 'repairs' | 'logistics' | 'assembly';
 
-const SERVICE_CARDS: {
-  slug:    string;
-  cardKey: CardKey;
-  icon:    React.ComponentType<{ className?: string }>;
-  popular: boolean;
-  img:     string;
-  price:   string;
-  tint:    string;
-  ink:     string;
-  inkSub:  string;
-  inkDim:  string;
-  line:    string;
-  arrow:   string;
-}[] = [
-  {
-    slug: 'plumber', cardKey: 'plumbing', icon: Wrench, popular: false,
-    img: u('photo-1607472586893-edb57bdc0e39'), price: 'From €40',
-    tint: 'bg-cat-plumbing', ink: 'text-cat-plumbing-ink',
-    inkSub: 'text-cat-plumbing-ink/75', inkDim: 'text-cat-plumbing-ink/55',
-    line: 'border-cat-plumbing-ink/10', arrow: 'bg-cat-plumbing-ink',
-  },
-  {
-    slug: 'electrician', cardKey: 'electrical', icon: ElectricianIcon, popular: false,
-    img: u('photo-1621905251918-48416bd8575a'), price: 'From €45',
-    tint: 'bg-cat-electrical', ink: 'text-cat-electrical-ink',
-    inkSub: 'text-cat-electrical-ink/75', inkDim: 'text-cat-electrical-ink/55',
-    line: 'border-cat-electrical-ink/10', arrow: 'bg-cat-electrical-ink',
-  },
-  {
-    slug: 'cleaning', cardKey: 'cleaning', icon: BroomIcon, popular: true,
-    img: u('photo-1581578731548-c64695cc6952'), price: 'From €30',
-    tint: 'bg-cat-cleaning', ink: 'text-cat-cleaning-ink',
-    inkSub: 'text-cat-cleaning-ink/75', inkDim: 'text-cat-cleaning-ink/55',
-    line: 'border-cat-cleaning-ink/10', arrow: 'bg-cat-cleaning-ink',
-  },
-  {
-    slug: 'handyman', cardKey: 'repairs', icon: Hammer, popular: true,
-    img: u('photo-1581092160562-40aa08e78837'), price: 'From €35',
-    tint: 'bg-cat-repairs', ink: 'text-cat-repairs-ink',
-    inkSub: 'text-cat-repairs-ink/75', inkDim: 'text-cat-repairs-ink/55',
-    line: 'border-cat-repairs-ink/10', arrow: 'bg-cat-repairs-ink',
-  },
-  {
-    slug: 'moving-help', cardKey: 'logistics', icon: Truck, popular: false,
-    img: u('photo-1600518464441-9154a4dea21b'), price: 'From €50',
-    tint: 'bg-cat-logistics', ink: 'text-cat-logistics-ink',
-    inkSub: 'text-cat-logistics-ink/75', inkDim: 'text-cat-logistics-ink/55',
-    line: 'border-cat-logistics-ink/10', arrow: 'bg-cat-logistics-ink',
-  },
-  {
-    slug: 'furniture-assembly', cardKey: 'assembly', icon: Package, popular: false,
-    img: u('photo-1595428774223-ef52624120d2'), price: 'From €40',
-    tint: 'bg-cat-assembly', ink: 'text-cat-assembly-ink',
-    inkSub: 'text-cat-assembly-ink/75', inkDim: 'text-cat-assembly-ink/55',
-    line: 'border-cat-assembly-ink/10', arrow: 'bg-cat-assembly-ink',
-  },
+const SERVICE_CARDS: { slug: string; cardKey: CardKey; priceFrom: number }[] = [
+  { slug: 'plumber', cardKey: 'plumbing', priceFrom: 40 },
+  { slug: 'electrician', cardKey: 'electrical', priceFrom: 45 },
+  { slug: 'cleaning', cardKey: 'cleaning', priceFrom: 30 },
+  { slug: 'handyman', cardKey: 'repairs', priceFrom: 35 },
+  { slug: 'moving-help', cardKey: 'logistics', priceFrom: 50 },
+  { slug: 'furniture-assembly', cardKey: 'assembly', priceFrom: 40 },
 ];
 
 /* Step icons only — the copy comes from the dictionary at render time. */
@@ -598,17 +549,17 @@ export default function LandingPage({
       )}
 
       {/* ── 2. Popular Services ──
-          One card, one data row: swipes on mobile, grids on desktop. */}
-      <section className="py-8 lg:py-20 bg-card overflow-hidden">
-        <div className="px-4 sm:px-6 lg:px-8 max-w-7xl lg:mx-auto mb-4 lg:mb-8">
-          <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink">{t.services.title}</h2>
-          <p className="text-sm text-ink-sub mt-1">{t.services.subtitle}</p>
+          One card, one data row: swipes on mobile, grids from md up. */}
+      <section className="py-10 lg:py-20 bg-canvas border-b border-border overflow-hidden">
+        <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto mb-5 lg:mb-8">
+          <p className="text-xs font-medium text-brand uppercase tracking-wide mb-3">{t.services.eyebrow}</p>
+          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">{t.services.title}</h2>
+          <p className="text-sm sm:text-base text-ink-sub mt-2">{t.services.subtitle}</p>
         </div>
 
-        <div className="flex gap-4 overflow-x-auto scrollbar-none snap-x snap-mandatory px-4 sm:px-6 pb-2 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:max-w-7xl lg:mx-auto lg:px-8">
+        <div className="flex gap-4 overflow-x-auto scrollbar-none snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 px-4 sm:px-6 pb-2 md:grid md:grid-cols-3 lg:gap-6 md:overflow-visible md:max-w-7xl md:mx-auto lg:px-8">
           {SERVICE_CARDS.map((c, idx) => {
             const card = t.serviceCards[c.cardKey];
-            const Icon = c.icon;
             return (
               <motion.button
                 key={c.slug}
@@ -618,53 +569,25 @@ export default function LandingPage({
                 whileInView={{ opacity: 1, y: 0 }}
                 transition={{ delay: (idx % 3) * 0.08 }}
                 viewport={{ once: true }}
-                className={`group shrink-0 w-[76vw] max-w-[300px] lg:w-auto lg:max-w-none snap-start text-left flex flex-col rounded-card overflow-hidden border border-border-dim shadow-card hover:shadow-elevated hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-250 ${c.tint}`}
+                className="group shrink-0 w-[76vw] max-w-[300px] md:w-auto md:max-w-none snap-start text-left flex flex-col rounded-panel overflow-hidden bg-card hover:shadow-elevated transition-shadow duration-250"
               >
-                {/* Photo */}
-                <div className="relative">
-                  <div className="relative aspect-[16/10] overflow-hidden bg-surface-alt">
-                    <img
-                      src={c.img}
-                      alt={card.title}
-                      width={600}
-                      height={375}
-                      loading="lazy"
-                      onError={onPhotoError(c.cardKey, 600, 375)}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-400"
-                    />
-                    {c.popular && (
-                      <span className="absolute top-3 left-3 px-2 py-0.5 bg-card/90 backdrop-blur-sm text-ink text-3xs font-bold uppercase tracking-widest rounded-chip shadow-card">
-                        {t.services.popularBadge}
-                      </span>
-                    )}
-                  </div>
-                  {/* Category icon chip straddling photo and tint body */}
-                  <div className="absolute -bottom-5 left-5 w-11 h-11 rounded-card bg-card shadow-card flex items-center justify-center">
-                    <Icon className={`w-5 h-5 ${c.ink}`} />
-                  </div>
+                <div className="w-full aspect-[5/4] overflow-hidden bg-surface-alt">
+                  <img
+                    src={`/images/services/${c.cardKey}.jpg`}
+                    alt=""
+                    width={453}
+                    height={362}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-400"
+                  />
                 </div>
 
-                {/* Body on the category tint */}
-                <div className="flex flex-1 flex-col p-5 pt-8">
-                  <span className={`text-3xs font-bold uppercase tracking-widest ${c.inkDim}`}>
-                    {card.tag}
-                  </span>
-                  <p className={`text-xl font-bold leading-tight mt-1.5 ${c.ink}`}>{card.title}</p>
-                  <p className={`text-sm leading-relaxed mt-2 ${c.inkSub}`}>{card.desc}</p>
-
-                  <div className={`w-full border-t my-4 ${c.line}`} />
-
-                  <div className="w-full flex items-end justify-between gap-2 mt-auto">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${c.inkDim}`} />
-                        <span className={`text-2xs font-semibold leading-tight ${c.inkSub}`}>{card.trust}</span>
-                      </div>
-                      <p className={`text-2xs font-bold mt-1.5 ${c.ink}`}>{c.price}</p>
-                    </div>
-                    <span className={`w-10 h-10 rounded-card flex items-center justify-center shrink-0 text-white transition-transform duration-150 group-hover:translate-x-0.5 ${c.arrow}`}>
-                      <ArrowRight className="w-4 h-4" />
-                    </span>
+                <div className="w-full flex flex-1 flex-col p-4 pb-5 lg:p-5 lg:pb-6">
+                  <h3 className="text-base lg:text-lg font-semibold leading-tight text-ink">{card.title}</h3>
+                  <p className="text-sm text-ink-sub mt-1.5 mb-2">{card.desc}</p>
+                  <div className="flex items-center justify-between gap-2 mt-auto text-brand">
+                    <span className="text-sm font-medium">{t.services.priceFrom} €{c.priceFrom}</span>
+                    <ArrowUpRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </div>
                 </div>
               </motion.button>

@@ -59,7 +59,8 @@ export interface Dictionary {
     viewAll: string;
     bookNow: string;
     explore: string;
-    popularBadge: string;
+    eyebrow: string;
+    priceFrom: string;
   };
 
   // How it works
@@ -262,12 +263,12 @@ export interface Dictionary {
 
   // Service cards (per-card copy)
   serviceCards: {
-    plumbing:   { tag: string; title: string; desc: string; trust: string };
-    electrical: { tag: string; title: string; desc: string; trust: string };
-    cleaning:   { tag: string; title: string; desc: string; trust: string };
-    repairs:    { tag: string; title: string; desc: string; trust: string };
-    logistics:  { tag: string; title: string; desc: string; trust: string };
-    assembly:   { tag: string; title: string; desc: string; trust: string };
+    plumbing:   { title: string; desc: string };
+    electrical: { title: string; desc: string };
+    cleaning:   { title: string; desc: string };
+    repairs:    { title: string; desc: string };
+    logistics:  { title: string; desc: string };
+    assembly:   { title: string; desc: string };
   };
 
   // How It Works — hook lines

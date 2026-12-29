@@ -50,12 +50,13 @@ export const en: Dictionary = {
 
   services: {
     label: 'Services',
-    title: 'Services tailored to your home.',
-    subtitle: 'From urgent fixes to everyday help — we connect you with trusted local pros.',
+    eyebrow: 'Everyday help. Exceptional people.',
+    title: 'Your home, taken care of.',
+    subtitle: 'From quick fixes to bigger projects, find the right professional for every job.',
     viewAll: 'View all',
     bookNow: 'Book now',
     explore: 'Explore',
-    popularBadge: 'Popular',
+    priceFrom: 'From',
   },
 
   howItWorks: {
@@ -241,12 +242,12 @@ export const en: Dictionary = {
   },
 
   serviceCards: {
-    plumbing:   { tag: 'Plumbing',   title: 'Plumbing Experts',    desc: 'From dripping taps to full pipe repairs.',      trust: 'Urgent requests supported'    },
-    electrical: { tag: 'Electrical', title: 'Electrical Experts',  desc: 'Lights, faults, and fixes done safely.',         trust: 'Upfront quotes'               },
-    cleaning:   { tag: 'Cleaning',   title: 'Expert Cleaning',     desc: 'For weekly resets or deep clean days.',          trust: 'ID-verified pros'              },
-    repairs:    { tag: 'Repairs',    title: 'Handyman Help',       desc: 'The small jobs that make a big difference.',     trust: 'Compare local quotes'         },
-    logistics:  { tag: 'Logistics',  title: 'Moving Help',         desc: 'From first box packed to final lift in.',        trust: 'Handled with care'            },
-    assembly:   { tag: 'Assembly',   title: 'Furniture Assembly',  desc: 'Flat-pack frustration, professionally solved.',  trust: 'Assembly done right'          },
+    plumbing:   { title: 'Plumbing', desc: 'Leaks, pipes & repairs' },
+    electrical: { title: 'Electrical', desc: 'Lighting, faults & fixes' },
+    cleaning:   { title: 'Home cleaning', desc: 'A fresh, spotless home' },
+    repairs:    { title: 'Handyman', desc: 'Small jobs, done right' },
+    logistics:  { title: 'Moving help', desc: 'Make your next move easy' },
+    assembly:   { title: 'Furniture assembly', desc: 'Built and mounted for you' },
   },
 
   howItWorksHooks: {

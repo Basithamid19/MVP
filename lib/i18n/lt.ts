@@ -50,12 +50,13 @@ export const lt: Dictionary = {
 
   services: {
     label: 'Paslaugos',
-    title: 'Paslaugos jūsų namams.',
-    subtitle: 'Nuo skubių remontų iki kasdienės priežiūros — surandame tinkamą meistrą.',
+    eyebrow: 'Kasdienė pagalba. Puikūs žmonės.',
+    title: 'Jūsų namais pasirūpinta.',
+    subtitle: 'Nuo smulkių taisymų iki didesnių projektų — raskite tinkamą specialistą kiekvienam darbui.',
     viewAll: 'Visos paslaugos',
     bookNow: 'Užsakyti',
     explore: 'Žiūrėti',
-    popularBadge: 'Populiaru',
+    priceFrom: 'Nuo',
   },
 
   howItWorks: {
@@ -241,12 +242,12 @@ export const lt: Dictionary = {
   },
 
   serviceCards: {
-    plumbing:   { tag: 'Santechnika',       title: 'Santechnikos ekspertai',        desc: 'Nuo varvinančių čiaupų iki vamzdyno remonto.',         trust: 'Galima pažymėti kaip skubu'          },
-    electrical: { tag: 'Elektra',           title: 'Elektros specialistai',         desc: 'Apšvietimas, gedimai ir taisymai — saugiai.',          trust: 'Kaina žinoma iš anksto'              },
-    cleaning:   { tag: 'Valymas',           title: 'Profesionalus valymas',         desc: 'Savaitinis tvarkymas ar gilus valymas — jūsų pasirinkimu.', trust: 'Tapatybę patvirtinę meistrai' },
-    repairs:    { tag: 'Remontas',          title: 'Meistras namams',               desc: 'Smulkūs darbai, kurie keičia viską.',                  trust: 'Palyginkite vietinius pasiūlymus'   },
-    logistics:  { tag: 'Perkraustymas',     title: 'Perkraustymo pagalba',          desc: 'Nuo pirmosios dėžės iki paskutinio kėlimo.',           trust: 'Tvarkoma rūpestingai'                  },
-    assembly:   { tag: 'Baldų surinkimas',  title: 'Baldų surinkimas',              desc: 'Sudėtingi baldai — profesionaliai išspręsta.',          trust: 'Surinkta profesionaliai'               },
+    plumbing:   { title: 'Santechnika', desc: 'Nutekėjimai, vamzdžiai ir remontas' },
+    electrical: { title: 'Elektra', desc: 'Apšvietimas, gedimai ir taisymai' },
+    cleaning:   { title: 'Namų valymas', desc: 'Švarūs ir gaivūs namai' },
+    repairs:    { title: 'Meistras namams', desc: 'Smulkūs darbai, atlikti gerai' },
+    logistics:  { title: 'Perkraustymo pagalba', desc: 'Lengvesnis persikraustymas' },
+    assembly:   { title: 'Baldų surinkimas', desc: 'Surinksime ir pritvirtinsime' },
   },
 
   howItWorksHooks: {
