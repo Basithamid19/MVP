@@ -1,20 +1,19 @@
 'use client';
 
-import React, { useEffect, useState, useCallback, useSyncExternalStore } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import MobileNav from '@/components/MobileNav';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { useSession } from 'next-auth/react';
 import {
-  Search, MapPin, Star, ShieldCheck,
+  Search, Star, ShieldCheck,
   ArrowRight, ArrowUpRight, Clock,
-  ChevronLeft, ChevronRight, CheckCircle2, Users, FileText,
-  BadgeCheck, Shield,
+  ChevronRight, CheckCircle2, Users, FileText,
+  BadgeCheck, Shield, CreditCard, Tag, UserCheck,
   Wrench, Hammer, ScrollText, BellRing,
 } from 'lucide-react';
 import { buttonVariants, Avatar, AvatarStack } from '@/components/ui';
-import { AddressAutocomplete } from '@/components/ui/address-autocomplete';
 import { avatarUrl } from '@/lib/avatar';
 import { AladdinIcon, BroomIcon, ElectricianIcon } from '@/components/icons';
 import { useTranslation } from '@/lib/i18n';
@@ -45,8 +44,8 @@ const onPhotoError = (seed: string, w: number, h: number) =>
   };
 
 /* ─── Service cards ─────────────────────────────────────────────────────────
- * One row of data drives one responsive card (mobile snap-carousel → desktop
- * grid). Photos live at /images/services/<cardKey>.jpg; copy comes from the
+ * One row of data drives one responsive card (2-col tiles on phones → 3-col
+ * cards on desktop). Photos live at /images/services/<cardKey>.jpg; copy comes from the
  * dictionary (t.serviceCards). `priceFrom` is in EUR.
  * ────────────────────────────────────────────────────────────────────────── */
 type CardKey = 'plumbing' | 'electrical' | 'cleaning' | 'repairs' | 'logistics' | 'assembly';
@@ -80,142 +79,12 @@ export interface HomeRatingStat {
   count: number;
 }
 
-/* ─── Trust Carousel ─── */
-
-const TRUST_ICONS = [CheckCircle2, FileText, BadgeCheck, Shield];
-
-// Single-card trust slideshow: card with icon tile, side arrows, dot pager,
-// 5s auto-advance and swipe. `overlay` makes it translucent + white-dotted so
-// it can sit on the hero photo without swallowing it.
-function TrustSlideshow({ overlay = false }: { overlay?: boolean }) {
-  const tb = useTranslation().trustBanner;
-  const items = [
-    { title: tb.chargeTitle,   desc: tb.chargeDesc   },
-    { title: tb.pricingTitle,  desc: tb.pricingDesc  },
-    { title: tb.verifiedTitle, desc: tb.verifiedDesc },
-    { title: tb.disputeTitle,  desc: tb.disputeDesc  },
-  ];
-  const total = items.length;
-  const [active, setActive] = useState(0);
-
-  const prev = useCallback(() => setActive(i => (i - 1 + total) % total), [total]);
-  const next = useCallback(() => setActive(i => (i + 1) % total), [total]);
-
-  useEffect(() => {
-    const id = setInterval(next, 5000);
-    return () => clearInterval(id);
-  }, [next, active]);
-
-  const [touchStart, setTouchStart] = useState<number | null>(null);
-  const handleTouchStart = (e: React.TouchEvent) => setTouchStart(e.touches[0].clientX);
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (touchStart === null) return;
-    const diff = touchStart - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 40) diff > 0 ? next() : prev();
-    setTouchStart(null);
-  };
-
-  const item = items[active];
-  const Icon = TRUST_ICONS[active];
-
-  return (
-    <div>
-      <div className="relative flex items-center">
-        <button
-          onClick={prev}
-          className={`absolute -left-1 z-10 w-8 h-8 flex items-center justify-center active:scale-90 transition-all duration-150 ${
-            overlay ? 'text-white/70 hover:text-white' : 'text-ink-dim/40 hover:text-ink-dim'
-          }`}
-          aria-label="Previous"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-
-        <div
-          className="w-full overflow-hidden mx-1.5"
-          onTouchStart={handleTouchStart}
-          onTouchEnd={handleTouchEnd}
-        >
-          <motion.div
-            key={active}
-            initial={{ opacity: 0, x: 16 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.3, ease: [0.25, 1, 0.5, 1] }}
-            className={`rounded-card px-3 py-2.5 flex items-center gap-3 shadow-card border ${
-              overlay
-                ? 'bg-card/85 backdrop-blur-md border-white/40'
-                : 'bg-card border-border-dim/60'
-            }`}
-          >
-            <div className="w-8 h-8 bg-brand-muted rounded-input flex items-center justify-center shrink-0">
-              <Icon className="w-4 h-4 text-brand" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-ink leading-tight">{item.title}</p>
-              <p className="text-2xs text-ink-sub leading-snug mt-0.5">{item.desc}</p>
-            </div>
-          </motion.div>
-        </div>
-
-        <button
-          onClick={next}
-          className={`absolute -right-1 z-10 w-8 h-8 flex items-center justify-center active:scale-90 transition-all duration-150 ${
-            overlay ? 'text-white/70 hover:text-white' : 'text-ink-dim/40 hover:text-ink-dim'
-          }`}
-          aria-label="Next"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* Dots */}
-      <div className="flex items-center justify-center gap-1.5 mt-2">
-        {items.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => setActive(i)}
-            className={`rounded-full transition-all duration-250 ${
-              i === active
-                ? `w-5 h-1.5 ${overlay ? 'bg-white' : 'bg-brand'}`
-                : `w-1.5 h-1.5 ${overlay ? 'bg-white/50' : 'bg-ink-dim/25'}`
-            }`}
-            aria-label={`Go to slide ${i + 1}`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// Below-hero placement for viewports without the hero photo (< lg). On lg+
-// the same slideshow lives on the hero image instead.
-function TrustCarousel() {
-  return (
-    <div className="mt-8 -mx-2 sm:mx-0 lg:hidden">
-      <div className="bg-surface-alt rounded-panel px-2 pt-3 pb-1">
-        <TrustSlideshow />
-      </div>
-    </div>
-  );
-}
-
 const BOOKING_STATUS_STYLES: Record<string, string> = {
   SCHEDULED:   'bg-info-surface text-info',
   IN_PROGRESS: 'bg-caution-surface text-caution',
   COMPLETED:   'bg-trust-surface text-trust',
   CANCELED:    'bg-danger-surface text-danger',
 };
-
-// The last address the visitor typed, persisted in localStorage. Read through
-// useSyncExternalStore so SSR renders '' and the client hydrates to the stored
-// value without a setState-in-effect pass.
-const SAVED_ADDRESS_KEY = 'vp_saved_address';
-const subscribeStorage = (cb: () => void) => {
-  window.addEventListener('storage', cb);
-  return () => window.removeEventListener('storage', cb);
-};
-const readSavedAddress = () => localStorage.getItem(SAVED_ADDRESS_KEY) ?? '';
-const serverSavedAddress = () => '';
 
 // Mirrors middleware.ts HOME_BY_ROLE — where each role belongs.
 const HOME_BY_ROLE: Record<string, string> = {
@@ -242,9 +111,6 @@ export default function LandingPage({
   const signedIn = sessionStatus === 'authenticated' && !!session?.user;
   const roleHome = HOME_BY_ROLE[(session?.user as any)?.role] ?? '/dashboard';
   const [searchQuery, setSearchQuery]   = useState('');
-  const storedAddress = useSyncExternalStore(subscribeStorage, readSavedAddress, serverSavedAddress);
-  const [addressEdit, setAddressEdit]   = useState<string | null>(null);
-  const savedAddress = addressEdit ?? storedAddress;
   const [recentBookings, setRecentBookings] = useState<any[]>([]);
   const [topPros, setTopPros]           = useState<any[]>(initialTopPros);
   const [prosLoading, setProsLoading]   = useState(initialTopPros.length === 0);
@@ -287,20 +153,20 @@ export default function LandingPage({
     <div className="min-h-screen bg-card pb-nav md:pb-0 overflow-x-hidden w-full">
 
       {/* ── Nav ── */}
-      <nav className="border-b border-border-dim sticky top-0 bg-card/90 backdrop-blur-md z-50 w-full">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between w-full">
-          <div className="flex items-center gap-2.5">
-            <CustomerMenuDrawer />
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 bg-brand rounded-input flex items-center justify-center shrink-0">
-                <AladdinIcon className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-bold text-lg tracking-tight text-ink">Aladdin</span>
-            </Link>
-          </div>
+      <nav className="border-b border-transparent md:border-border-dim sticky top-0 bg-canvas/90 md:bg-card/90 backdrop-blur-md z-50 w-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center gap-2.5 w-full">
+          {/* Phones: logo left, menu right, and no log-in button — the bottom
+              tab bar already carries it. md+: menu, logo, then the CTA. */}
+          <CustomerMenuDrawer showOnMobile className="order-last md:order-none" />
+          <Link href="/" className="flex items-center gap-2.5 mr-auto">
+            <div className="w-8 h-8 bg-brand rounded-input flex items-center justify-center shrink-0">
+              <AladdinIcon className="w-5 h-5 text-white" />
+            </div>
+            <span className="font-bold text-lg tracking-tight text-ink">Aladdin</span>
+          </Link>
           {/* Kept intentionally minimal: the language switcher lives in the
               footer, and sign-up is reachable from the login page. */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="hidden md:flex items-center gap-3">
             {session ? (
               <Link
                 href="/requests/new"
@@ -320,181 +186,77 @@ export default function LandingPage({
         </div>
       </nav>
 
-      {/* ── 1. Hero ── */}
-      <section className="relative pt-0 pb-4 sm:pb-16 lg:pb-20 overflow-hidden bg-canvas">
-        {/* Subtle background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-b from-card/60 to-transparent pointer-events-none" />
+      {/* ── 1. Hero ── one job: search. No photo — the service cards that
+          follow are the imagery. */}
+      <section className="bg-canvas">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5 }}
+          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-8 md:pt-16 md:pb-14 md:text-center"
+        >
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.1] text-balance text-ink">
+            {t.hero.headline}{' '}
+            <span className="block md:inline text-brand">{t.hero.headlineHighlight}</span>
+          </h1>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="flex flex-col lg:grid lg:grid-cols-2 gap-8 lg:gap-16 items-start lg:items-center">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="pt-0 w-full min-w-0">
+          <p className="text-base md:text-lg text-ink-sub leading-relaxed text-balance max-w-xl md:mx-auto mt-3 mb-6 md:mt-5 md:mb-8">
+            <span className="md:hidden">{t.hero.subheadlineShort}</span>
+            <span className="hidden md:inline">{t.hero.subheadline}</span>
+          </p>
 
-              {/* Mobile-only hero image — full-bleed banner above the headline.
-                  Deliberately the SAME photo as the desktop hero (the two nodes
-                  render at exclusive breakpoints, never together). */}
-              <div className="lg:hidden -mx-4 sm:-mx-6 mb-8">
-                <div className="relative aspect-[3/2] overflow-hidden bg-surface-alt">
-                  <img
-                    src={u('photo-1504307651254-35680f356dfd', 1000)}
-                    alt="A cared-for home in Vilnius"
-                    width={1000}
-                    height={667}
-                    onError={onPhotoError('aladdin-hero-mobile', 1000, 667)}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-transparent" />
-                </div>
-              </div>
-
-              {/* Headline */}
-              <h1 className="text-3xl sm:text-4xl lg:text-6xl font-bold tracking-tight leading-[1.08] mb-5 text-ink">
-                {t.hero.headline} <br />
-                <span className="text-brand">{t.hero.headlineHighlight}</span>
-              </h1>
-
-              {/* Sub-headline */}
-              <p className="text-base sm:text-lg text-ink-sub mb-10 leading-relaxed max-w-xl">
-                {t.hero.subheadline}
-              </p>
-
-              {/* Unified Search Bar — the page's single primary CTA */}
-              <form onSubmit={handleSearch} className="mb-5">
-                <div className="flex flex-col sm:flex-row bg-card p-2 rounded-panel shadow-elevated border border-border-dim gap-2">
-                  <div className="flex-1 flex items-center px-4 py-2">
-                    <Search className="w-5 h-5 text-ink-dim shrink-0 mr-3" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={e => setSearchQuery(e.target.value)}
-                      placeholder={t.hero.searchPlaceholder}
-                      className="w-full bg-transparent text-ink placeholder:text-ink-dim outline-none text-base"
-                    />
-                  </div>
-                  <div className="hidden sm:block w-px h-8 bg-border-dim self-center" />
-                  <div className="flex-1 flex items-center px-4 py-2">
-                    <MapPin className="w-5 h-5 text-ink-dim shrink-0 mr-3 pointer-events-none" />
-                    <AddressAutocomplete
-                      inline
-                      value={savedAddress}
-                      onChange={v => { setAddressEdit(v); localStorage.setItem(SAVED_ADDRESS_KEY, v); }}
-                      placeholder={t.hero.addressPlaceholder}
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    className={buttonVariants({ variant: 'primary', size: 'lg' }) + ' sm:w-auto w-full rounded-input'}
-                  >
-                    {t.hero.search}
-                  </button>
-                </div>
-              </form>
-
-              {/* Your project / Your Way card */}
-              <div className="mt-3 bg-card border border-border-dim rounded-panel shadow-card px-4 pt-4 pb-3">
-                <p className="text-2xl lg:text-3xl font-bold leading-tight mb-1 text-ink">{t.heroCard.heading} <span className="text-brand">{t.heroCard.headingHighlight}</span></p>
-                <p className="text-sm text-ink-sub leading-snug mb-4">{t.heroCard.desc}</p>
-
-                {/* Row 1: Find a Pro */}
-                <Link
-                  href="/browse"
-                  className="flex items-center gap-4 pt-3 pb-4 rounded-card hover:bg-surface-alt active:bg-surface-alt transition-colors duration-150 -mx-1 px-1"
-                >
-                  <div className="w-11 h-11 bg-brand rounded-card flex items-center justify-center shrink-0">
-                    <Users className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-base font-semibold text-ink leading-tight">{t.heroCard.findAProTitle}</p>
-                    <p className="text-xs text-ink-sub mt-0.5 leading-snug">{t.heroCard.findAProDesc}</p>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-ink-dim/40 shrink-0" />
-                </Link>
-
-                <div className="h-px bg-border-dim/35 ml-[60px]" />
-
-                {/* Row 2: Post a Request */}
-                <Link
-                  href="/requests/new"
-                  className="flex items-center gap-4 pt-3 pb-4 rounded-card hover:bg-surface-alt active:bg-surface-alt transition-colors duration-150 -mx-1 px-1"
-                >
-                  <div className="w-11 h-11 bg-brand rounded-card flex items-center justify-center shrink-0">
-                    <ScrollText className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-base font-semibold text-ink leading-tight">{t.heroCard.postRequestTitle}</p>
-                    <p className="text-xs text-ink-sub mt-0.5 leading-snug">{t.heroCard.postRequestDesc}</p>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-ink-dim/40 shrink-0" />
-                </Link>
-
-                <div className="h-px bg-border-dim/35 ml-[60px]" />
-
-                {/* Row 3: Urgent Help */}
-                <Link
-                  href="/requests/new?urgent=1"
-                  className="flex items-center gap-4 pt-3 pb-3 rounded-card hover:bg-surface-alt active:bg-surface-alt transition-colors duration-150 -mx-1 px-1"
-                >
-                  <div className="w-11 h-11 bg-brand rounded-card flex items-center justify-center shrink-0">
-                    <BellRing className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-base font-bold text-ink leading-tight">{t.heroCard.urgentTitle}</p>
-                      <span className="text-3xs font-semibold text-brand bg-brand-muted px-1.5 py-0.5 rounded-full leading-none">{t.heroCard.priorityBadge}</span>
-                    </div>
-                    <p className="text-xs text-ink-sub mt-0.5 leading-snug">{t.heroCard.urgentDesc}</p>
-                  </div>
-                  <ChevronRight className="w-3.5 h-3.5 text-brand/40 shrink-0" />
-                </Link>
-              </div>
-
-            </motion.div>
-
-            {/* Hero right — art-directed image */}
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.55, delay: 0.1 }}
-              className="hidden lg:block relative w-full min-w-0"
+          {/* Search — the page's single primary CTA */}
+          <form
+            onSubmit={handleSearch}
+            className="flex items-center gap-3 bg-card border border-border focus-within:border-brand rounded-panel p-2 pl-4 md:pl-6 max-w-[620px] md:mx-auto transition-colors duration-150"
+          >
+            <Search className="w-5 h-5 text-ink-sub shrink-0" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder={t.hero.searchPlaceholder}
+              aria-label={t.hero.searchPlaceholder}
+              className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-sub outline-none text-base"
+            />
+            <button
+              type="submit"
+              aria-label={t.hero.search}
+              className="shrink-0 h-11 w-11 md:h-12 md:w-auto md:px-6 flex items-center justify-center rounded-card bg-brand hover:bg-brand-dark text-white font-semibold transition-colors duration-150"
             >
-              <div className="relative aspect-[4/5] rounded-hero overflow-hidden shadow-float border border-border-dim/50 bg-surface-alt">
-                <img
-                  src={u('photo-1504307651254-35680f356dfd', 1000)}
-                  alt="A local professional at work"
-                  width={1000}
-                  height={1250}
-                  onError={onPhotoError('aladdin-hero-desktop', 1000, 1250)}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-ink/45 via-transparent to-transparent" />
-              </div>
+              <ArrowRight className="w-5 h-5 md:hidden" />
+              <span className="hidden md:inline">{t.hero.search}</span>
+            </button>
+          </form>
 
-              {/* Floating trust slideshow — narrow, translucent, tucked into the
-                  bottom-left corner so the photograph still reads. */}
-              <div className="absolute bottom-4 left-4 w-[230px] max-w-[calc(100%-2rem)]">
-                <TrustSlideshow overlay />
-              </div>
-
-              {/* Floating social-proof badge — real average rating, initials
-                  of real recent reviewers. Only rendered with real data. */}
-              {ratingStat && (
-                <div className="absolute top-4 right-4 bg-card p-3.5 rounded-card shadow-elevated border border-border-dim flex items-center gap-3">
-                  {heroFaces.length > 0 && <AvatarStack people={heroFaces} size="sm" />}
-                  <div>
-                    <div className="flex items-center gap-1 mb-0.5">
-                      <Star className="w-3.5 h-3.5 text-caution fill-caution" />
-                      <span className="text-ink font-bold text-xs">{ratingStat.avg.toFixed(1)}</span>
-                      <span className="text-ink-dim text-2xs">· {ratingStat.count} {t.meetPros.reviews}</span>
-                    </div>
-                    <p className="text-3xs text-ink-dim uppercase tracking-wider font-semibold">{t.hero.customerRating}</p>
-                  </div>
-                </div>
-              )}
-            </motion.div>
+          {/* Other ways in (md+). On phones, Find Pros is in the tab bar and the
+              other two follow the service grid. */}
+          <div className="hidden md:flex justify-center gap-8 mt-6">
+            {[
+              { href: '/browse',                label: t.heroCard.findAProTitle },
+              { href: '/requests/new',          label: t.heroCard.postRequestTitle },
+              { href: '/requests/new?urgent=1', label: t.heroCard.urgentTitle },
+            ].map(({ href, label }) => (
+              <Link key={href} href={href} className="group flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-dark transition-colors duration-150">
+                {label}
+                <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
+              </Link>
+            ))}
           </div>
 
-          {/* Trust strip — full width below the hero (mobile / tablet) */}
-          <TrustCarousel />
-        </div>
+          {/* Social proof — real average rating, initials of real recent
+              reviewers. Only rendered with real data. */}
+          {ratingStat && (
+            <div className="hidden md:flex items-center justify-center gap-3 mt-6">
+              {heroFaces.length > 0 && <AvatarStack people={heroFaces} size="sm" />}
+              <p className="flex items-center gap-1 text-sm text-ink-sub">
+                <Star className="w-4 h-4 text-caution fill-caution" />
+                <span className="text-ink font-semibold">{ratingStat.avg.toFixed(1)}</span>
+                <span>· {ratingStat.count} {t.meetPros.reviews}</span>
+              </p>
+            </div>
+          )}
+        </motion.div>
       </section>
 
       {/* ── Recent Bookings (logged-in only) ── */}
@@ -548,51 +310,84 @@ export default function LandingPage({
         </section>
       )}
 
-      {/* ── 2. Popular Services ──
-          One card, one data row: swipes on mobile, grids from md up. */}
-      <section className="py-10 lg:py-20 bg-canvas border-b border-border overflow-hidden">
-        <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto mb-5 lg:mb-8">
-          <p className="text-xs font-medium text-brand uppercase tracking-wide mb-3">{t.services.eyebrow}</p>
-          <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-ink">{t.services.title}</h2>
-          <p className="text-sm sm:text-base text-ink-sub mt-2">{t.services.subtitle}</p>
-        </div>
+      {/* ── 2. Services + trust ──
+          One data row, one element per service: a bare photo tile in two
+          columns on phones, a white card in three columns from md up. */}
+      <section className="bg-canvas pb-10 md:pb-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <h2 className="sr-only">{t.services.label}</h2>
 
-        <div className="flex gap-4 overflow-x-auto scrollbar-none snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 px-4 sm:px-6 pb-2 md:grid md:grid-cols-3 lg:gap-6 md:overflow-visible md:max-w-7xl md:mx-auto lg:px-8">
-          {SERVICE_CARDS.map((c, idx) => {
-            const card = t.serviceCards[c.cardKey];
-            return (
-              <motion.button
-                key={c.slug}
-                type="button"
-                onClick={() => handleCategoryRequest(c.slug)}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: (idx % 3) * 0.08 }}
-                viewport={{ once: true }}
-                className="group shrink-0 w-[76vw] max-w-[300px] md:w-auto md:max-w-none snap-start text-left flex flex-col rounded-panel overflow-hidden bg-card hover:shadow-elevated transition-shadow duration-250"
-              >
-                <div className="w-full aspect-[5/4] overflow-hidden bg-surface-alt">
-                  <img
-                    src={`/images/services/${c.cardKey}.jpg`}
-                    alt=""
-                    width={453}
-                    height={362}
-                    loading="lazy"
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-400"
-                  />
-                </div>
-
-                <div className="w-full flex flex-1 flex-col p-4 pb-5 lg:p-5 lg:pb-6">
-                  <h3 className="text-base lg:text-lg font-semibold leading-tight text-ink">{card.title}</h3>
-                  <p className="text-sm text-ink-sub mt-1.5 mb-2">{card.desc}</p>
-                  <div className="flex items-center justify-between gap-2 mt-auto text-brand">
-                    <span className="text-sm font-medium">{t.services.priceFrom} €{c.priceFrom}</span>
-                    <ArrowUpRight className="w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 md:grid-cols-3 md:gap-6">
+            {SERVICE_CARDS.map((c, idx) => {
+              const card = t.serviceCards[c.cardKey];
+              return (
+                <motion.button
+                  key={c.slug}
+                  type="button"
+                  onClick={() => handleCategoryRequest(c.slug)}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ delay: (idx % 3) * 0.08 }}
+                  viewport={{ once: true }}
+                  className="group min-w-0 text-left flex flex-col rounded-card md:rounded-panel md:overflow-hidden md:bg-card md:hover:shadow-elevated transition-shadow duration-250"
+                >
+                  <div className="w-full aspect-[5/4] overflow-hidden rounded-card md:rounded-none bg-surface-alt">
+                    <img
+                      src={`/images/services/${c.cardKey}.jpg`}
+                      alt=""
+                      width={453}
+                      height={362}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-400"
+                    />
                   </div>
-                </div>
-              </motion.button>
-            );
-          })}
+
+                  <div className="w-full flex flex-1 flex-col pt-2.5 md:p-5 md:pb-6">
+                    <p className="text-base lg:text-lg font-semibold leading-tight text-ink">{card.title}</p>
+                    <p className="hidden md:block text-sm text-ink-sub mt-1.5 mb-1">{card.desc}</p>
+                    <div className="flex items-center justify-between gap-2 mt-1 md:mt-auto text-ink-sub md:text-brand">
+                      <span className="text-sm md:font-medium">{t.services.priceFrom} €{c.priceFrom}</span>
+                      <ArrowUpRight className="hidden md:block w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </div>
+                  </div>
+                </motion.button>
+              );
+            })}
+          </div>
+
+          {/* Phones only — md+ has these links in the hero */}
+          <div className="grid grid-cols-2 gap-3.5 mt-9 md:hidden">
+            <Link href="/requests/new" className="min-h-12 px-2 flex items-center justify-center text-center rounded-input bg-brand text-white text-sm font-semibold active:bg-brand-dark transition-colors duration-150">
+              {t.heroCard.postRequestTitle}
+            </Link>
+            <Link href="/requests/new?urgent=1" className="min-h-12 px-2 flex items-center justify-center text-center rounded-input border border-brand text-brand text-sm font-semibold active:bg-brand-muted transition-colors duration-150">
+              {t.heroCard.urgentTitle}
+            </Link>
+          </div>
+
+          {/* Trust points: white 2×2 card on phones, ruled 4-up row from md */}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 mt-5 p-5 bg-card rounded-panel md:grid-cols-4 md:gap-8 md:mt-16 md:p-0 md:bg-transparent md:rounded-none">
+            {[
+              { Icon: CreditCard, title: t.trustBanner.chargeTitle,       desc: t.trustBanner.chargeDesc,   short: t.trustShort.charge },
+              { Icon: Tag,        title: t.trustBanner.pricingTitle,      desc: t.trustBanner.pricingDesc,  short: t.trustShort.pricing },
+              { Icon: UserCheck,  title: t.trustBanner.verifiedTitle,     desc: t.trustBanner.verifiedDesc, short: t.trustShort.verified },
+              { Icon: Shield,     title: t.trustShort.dispute.title,      desc: t.trustBanner.disputeDesc,  short: t.trustShort.dispute },
+            ].map(({ Icon, title, desc, short }) => (
+              <div key={title} className="min-w-0 md:border-t md:border-border md:pt-5">
+                <Icon className="w-5 h-5 text-brand mb-2.5 md:hidden" strokeWidth={1.75} />
+                <p className="text-sm md:text-base font-semibold leading-snug text-ink">
+                  <span className="md:hidden">{short.title}</span>
+                  <span className="hidden md:inline">{title}</span>
+                </p>
+                <p className="text-xs md:text-sm leading-relaxed text-ink-sub mt-0.5 md:mt-1">
+                  <span className="md:hidden">{short.desc}</span>
+                  <span className="hidden md:inline">{desc}</span>
+                </p>
+              </div>
+            ))}
+            <p className="col-span-2 border-t border-border-dim pt-4 text-xs leading-relaxed text-ink-sub md:hidden">
+              {t.trustShort.stripe}
+            </p>
+          </div>
         </div>
       </section>
 
@@ -666,11 +461,10 @@ export default function LandingPage({
         <div className="absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent" />
       </div>
 
-      {/* ── 4. Built for Trust — vertical timeline. The long-form copy reads
-          better here than the compact stat strip, even though the hero
-          slideshow shares the same four items. Every item describes a
+      {/* ── 4. Built for Trust — vertical timeline, md+ only: phones get the
+          same four points in the trust card above. Every item describes a
           mechanism that exists in the product (payments spec). */}
-      <section className="py-12 sm:py-24 bg-surface-alt overflow-hidden">
+      <section className="hidden md:block py-24 bg-surface-alt overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
           {/* Header */}

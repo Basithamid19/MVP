@@ -18,8 +18,8 @@ export const lt: Dictionary = {
     headline: 'Jūsų namai — mūsų rūpestis.',
     headlineHighlight: 'Visada patikimai.',
     subheadline: 'Tapatybę patvirtinę meistrai, aiški kaina iš anksto, o mokėjimas nuskaičiuojamas tik patvirtinus, kad darbas atliktas.',
+    subheadlineShort: 'Tapatybę patvirtinę meistrai. Mokestis nuskaičiuojamas tik patvirtinus, kad darbas atliktas.',
     searchPlaceholder: 'Ko jums reikia?',
-    addressPlaceholder: 'Jūsų adresas',
     search: 'Ieškoti',
     popular: 'Populiaru:',
     markUrgent: 'Skubu',
@@ -50,9 +50,6 @@ export const lt: Dictionary = {
 
   services: {
     label: 'Paslaugos',
-    eyebrow: 'Kasdienė pagalba. Puikūs žmonės.',
-    title: 'Jūsų namais pasirūpinta.',
-    subtitle: 'Nuo smulkių taisymų iki didesnių projektų — raskite tinkamą specialistą kiekvienam darbui.',
     viewAll: 'Visos paslaugos',
     bookNow: 'Užsakyti',
     explore: 'Žiūrėti',
@@ -254,6 +251,14 @@ export const lt: Dictionary = {
     hook1: 'Žinote ko norite? Užsisakykite tiesiai.',
     hook2: 'Norite pasiūlymų? Tegul meistrai ateina pas jus.',
     hook3: 'Reikia šiandien? Gausite prioritetinę atranką.',
+  },
+
+  trustShort: {
+    charge:   { title: 'Mokate po darbo', desc: '15% rezervacija kortelėje' },
+    pricing:  { title: 'Aiški kaina', desc: '15% mokestis matomas iš anksto' },
+    verified: { title: 'Patvirtinti meistrai', desc: 'Dokumentas ir asmenukė patikrinti' },
+    dispute:  { title: 'Problemų peržiūra', desc: 'Mokėjimas palaukia' },
+    stripe: 'Mokėjimus apdoroja Stripe — licencijuotas mokėjimų paslaugų teikėjas.',
   },
 
   trustBanner: {

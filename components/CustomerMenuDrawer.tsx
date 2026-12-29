@@ -15,7 +15,14 @@ import { useTranslation } from '@/lib/i18n';
 // chrome-free (auth screens, the focused request wizard).
 const HIDDEN_PREFIXES = ['/provider', '/admin', '/login', '/register', '/requests/new'];
 
-export default function CustomerMenuDrawer({ className = '' }: { className?: string }) {
+export default function CustomerMenuDrawer({
+  className = '',
+  showOnMobile = false,
+}: {
+  className?: string;
+  /** Also show the trigger below md, where it is hidden by default. */
+  showOnMobile?: boolean;
+}) {
   const pathname = usePathname() ?? '';
   const { data: session, status } = useSession();
   const role = (session?.user as any)?.role;
@@ -64,12 +71,12 @@ export default function CustomerMenuDrawer({ className = '' }: { className?: str
     <>
       <div
         onClick={() => setOpen(false)}
-        className={`hidden md:block fixed inset-0 bg-ink/40 backdrop-blur-[2px] z-[60] transition-opacity duration-200 ${
+        className={`fixed inset-0 bg-ink/40 backdrop-blur-[2px] z-[60] transition-opacity duration-200 ${
           open ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       />
       <aside
-        className={`hidden md:flex fixed top-0 left-0 h-full w-72 bg-canvas z-[60] flex-col border-r border-border-dim shadow-float transition-transform duration-300 ease-out ${
+        className={`flex fixed top-0 left-0 h-full w-72 bg-canvas z-[60] flex-col border-r border-border-dim shadow-float transition-transform duration-300 ease-out ${
           open ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-hidden={!open}
@@ -140,11 +147,11 @@ export default function CustomerMenuDrawer({ className = '' }: { className?: str
 
   return (
     <>
-      {/* Hamburger trigger — desktop only (mobile keeps the bottom MobileNav) */}
+      {/* Hamburger trigger — md+ unless showOnMobile (mobile keeps the bottom MobileNav) */}
       <button
         onClick={() => setOpen(true)}
         aria-label="Open menu"
-        className={`hidden md:inline-flex w-10 h-10 items-center justify-center rounded-input text-ink-sub hover:text-ink hover:bg-white/60 border border-transparent hover:border-border-dim transition-all shrink-0 ${className}`}
+        className={`${showOnMobile ? 'inline-flex' : 'hidden md:inline-flex'} w-10 h-10 items-center justify-center rounded-input text-ink-sub hover:text-ink hover:bg-white/60 border border-transparent hover:border-border-dim transition-all shrink-0 ${className}`}
       >
         <Menu className="w-5 h-5" />
       </button>

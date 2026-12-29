@@ -20,8 +20,8 @@ export interface Dictionary {
     headline: string;
     headlineHighlight: string;
     subheadline: string;
+    subheadlineShort: string;
     searchPlaceholder: string;
-    addressPlaceholder: string;
     search: string;
     popular: string;
     markUrgent: string;
@@ -54,12 +54,9 @@ export interface Dictionary {
   // Services section
   services: {
     label: string;
-    title: string;
-    subtitle: string;
     viewAll: string;
     bookNow: string;
     explore: string;
-    eyebrow: string;
     priceFrom: string;
   };
 
@@ -276,6 +273,15 @@ export interface Dictionary {
     hook1: string;
     hook2: string;
     hook3: string;
+  };
+
+  // Trust card on phones
+  trustShort: {
+    charge: { title: string; desc: string };
+    pricing: { title: string; desc: string };
+    verified: { title: string; desc: string };
+    dispute: { title: string; desc: string };
+    stripe: string;
   };
 
   // Trust banner (carousel + Built for Trust section)
