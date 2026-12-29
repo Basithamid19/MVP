@@ -3,16 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, Camera, Check, MessageSquare, Pause, Play, Star } from 'lucide-react';
-import { SerifHeading } from '@/components/editorial';
-import { holdAmount } from '@/lib/fees';
 import { EXAMPLE, eur } from '@/lib/home-example';
-import { serifFont } from '@/lib/home-fonts';
-import { useLocale, useTranslation } from '@/lib/i18n';
+import { bodyFont, displayFont } from '@/lib/home-fonts';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /* ─── How it works ──────────────────────────────────────────────────────────
  * One job followed through simplified versions of the real screens. The same
- * three tiles, sharing one set of answers, feed both layouts: a grid from lg up, a slideshow below it.
+ * three previews feed both layouts: a grid from lg up, a slideshow below it.
  * Names, the rating and the other quotes are illustrative and the section says
  * so (exampleNote) — keep that line while it shows invented people.
  * Sizes are in rem, not px: text scales with the visitor's browser font size,
@@ -20,126 +18,93 @@ import { cn } from '@/lib/utils';
  * ────────────────────────────────────────────────────────────────────────── */
 
 const SLIDE_MS = 5000;
-const TILES = ['bg-tile-mist', 'bg-tile-sand', 'bg-brand'];
+const TILES = ['bg-tile-mist', 'bg-tile-sand', 'bg-brand-deep'];
 const GLOW = 'bg-[radial-gradient(ellipse_at_top_left,rgb(255_255_255/0.2),transparent_55%)]';
 
-type Slot = 'morning' | 'afternoon' | 'evening';
-
-// Illustrative pros. The €80 one matches the trust panel's worked example.
-const QUOTES = [
-  { price: 95, who: 'Elena M.', rating: '4.7', time: 'aboutOneHour' },
-  { price: EXAMPLE.price, who: 'Marco R.', rating: '4.9', time: 'aboutOneHour' },
-  { price: 75, who: 'Daniel K.', rating: '4.6', time: 'aboutTwoHours' },
-] as const;
-
-/** What the visitor has entered; shared by the three tiles and both layouts. */
-interface Demo {
-  note: string | null;
-  setNote: (v: string) => void;
-  slot: Slot;
-  setSlot: (s: Slot) => void;
-  quote: number;
-  setQuote: (i: number) => void;
-}
-
-function DescribePreview({ demo }: { demo: Demo }) {
+function DescribePreview() {
   const { howItWorks: h, wizard: w } = useTranslation();
-  const slots: [Slot, string][] = [['morning', w.timeMorning], ['afternoon', w.timeAfternoon], ['evening', w.timeEvening]];
   return (
-    <div className="w-full lg:max-w-[19.5rem] rounded-card bg-card text-ink p-4 xl:p-5">
-      <label className="block">
-        <span className="block text-sm font-medium mb-2">{w.descLabel}</span>
-        <textarea
-          rows={2}
-          maxLength={80}
-          value={demo.note ?? h.exampleDesc}
-          onChange={e => demo.setNote(e.target.value)}
-          className="block w-full resize-none rounded-input border border-border focus:border-brand outline-none bg-card px-3 py-2.5 text-base leading-snug"
-        />
-      </label>
-      <div className="flex gap-2 mt-3 mb-4">
+    <div className="w-full lg:max-w-[18.75rem] rounded-card bg-card text-ink p-4 xl:p-5 shadow-elevated">
+      <p className="text-xs font-semibold mb-2">{w.descLabel}</p>
+      <p className="rounded-input border border-brand px-3 py-2.5 text-sm leading-snug">
+        {h.exampleDesc}
+        <span className="inline-block w-px h-4 ml-0.5 align-[-2px] bg-brand" />
+      </p>
+      <div className="flex gap-2 mt-2.5 mb-4">
         <img src="/images/home/example-sink.jpg" alt="" width={48} height={48} loading="lazy" className="w-12 h-12 rounded-input object-cover" />
-        <span aria-hidden="true" className="w-12 h-12 rounded-input border border-dashed border-ink-dim text-ink-sub flex items-center justify-center">
+        <span className="w-12 h-12 rounded-input border border-dashed border-ink-dim text-ink-sub flex items-center justify-center">
           <Camera className="w-4 h-4" strokeWidth={1.75} />
         </span>
       </div>
-      <div role="group" aria-label={w.timeLabel} className="flex p-1 rounded-input bg-surface-alt text-sm">
-        {slots.map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={demo.slot === id}
-            onClick={() => demo.setSlot(id)}
-            className={cn('flex-1 min-h-10 px-1 rounded-chip transition-colors duration-150', demo.slot === id ? 'bg-brand text-white font-medium' : 'text-ink-sub hover:text-ink')}
-          >
-            {label}
-          </button>
-        ))}
+      <p className="text-xs font-semibold mb-2">{w.timeLabel}</p>
+      <div className="flex flex-wrap gap-1.5 text-xs text-center">
+        <span className="flex-1 px-1.5 py-2 rounded-input bg-brand text-white font-medium">{w.timeMorning}</span>
+        <span className="flex-1 px-1.5 py-2 rounded-input bg-canvas text-ink-sub">{w.timeAfternoon}</span>
+        <span className="flex-1 px-1.5 py-2 rounded-input bg-canvas text-ink-sub">{w.timeEvening}</span>
       </div>
     </div>
   );
 }
 
-function QuotesPreview({ demo }: { demo: Demo }) {
+function OtherQuote({ price, who, time }: { price: number; who: string; time: string }) {
   const h = useTranslation().howItWorks;
   return (
-    <div role="group" aria-label={h.step2.title} className="w-full lg:max-w-[20.5rem] grid grid-cols-[minmax(0,1fr)] gap-2.5 text-ink">
-      {QUOTES.map(({ price, who, rating, time }, i) => {
-        const on = demo.quote === i;
-        return (
-          <button
-            key={who}
-            type="button"
-            aria-pressed={on}
-            onClick={() => demo.setQuote(i)}
-            className={cn('flex items-center gap-3 px-4 rounded-card text-left transition-colors duration-150', on ? 'py-5 bg-card' : 'py-3.5 bg-card/60 hover:bg-card/80')}
-          >
-            <span aria-hidden="true" className={cn('w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-sm font-medium', on ? 'bg-brand text-white' : 'bg-tile-mist text-brand')}>
-              {who.split(' ').map(x => x[0]).join('')}
-            </span>
-            <span className="flex-1 min-w-0">
-              <span className="block text-base font-medium leading-snug">{who}</span>
-              <span className="flex flex-wrap items-center gap-x-1.5 text-sm tabular-nums text-ink-sub">
-                <span className="flex items-center gap-1"><Star className="w-3.5 h-3.5 text-brand fill-brand" />{rating}</span>
-                <span>{h[time]}</span>
-              </span>
-            </span>
-            <span className="shrink-0 text-right">
-              <span className={cn('block tabular-nums font-medium leading-tight', on ? 'text-2xl' : 'text-lg text-ink-sub')}>{eur(price)}</span>
-              {on && <span className="block text-sm font-medium text-brand">{h.selected}</span>}
-            </span>
-          </button>
-        );
-      })}
+    <div className="mx-3 xl:mx-5 px-4 py-3 rounded-card bg-card/70 flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className={cn(displayFont.className, 'text-xl font-semibold tracking-[-0.03em] leading-tight text-ink-sub')}>{eur(price)}</p>
+        <p className="text-xs text-ink-sub mt-0.5">{who} · {time}</p>
+      </div>
+      <span className="text-sm font-medium text-brand">{h.view}</span>
     </div>
   );
 }
 
-function BookedPreview({ demo }: { demo: Demo }) {
-  const { howItWorks: h, trustPanel: p } = useTranslation();
-  const quote = QUOTES[demo.quote];
+function QuotesPreview() {
+  const h = useTranslation().howItWorks;
   return (
-    <div className="w-full lg:max-w-[19.5rem] rounded-card bg-card text-ink p-4 xl:p-5">
+    <div className="w-full lg:max-w-[21.5rem] grid grid-cols-[minmax(0,1fr)] gap-2.5 text-ink">
+      <OtherQuote price={95} who="Elena M." time={h.aboutOneHour} />
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 p-4 xl:p-5 rounded-card bg-card shadow-elevated">
+        <div className="flex items-center gap-3">
+          <img src="/images/home/example-pro.jpg" alt="" width={36} height={36} loading="lazy" className="w-9 h-9 rounded-full object-cover" />
+          <p className={cn(displayFont.className, 'text-3xl font-semibold tracking-[-0.04em] leading-none')}>{eur(EXAMPLE.price)}</p>
+        </div>
+        <span className="px-4 py-2.5 rounded-input bg-brand text-white text-sm font-semibold">{h.accept}</span>
+        <p className="col-span-2 flex flex-wrap items-center gap-1 text-xs">
+          <span>Marco R. ·</span>
+          <span className="flex items-center gap-1"><Star className="w-3.5 h-3.5 text-brand fill-brand" /> 4.9 ·</span>
+          <span>{h.aboutOneHour}</span>
+        </p>
+      </div>
+      <OtherQuote price={75} who="Daniel K." time={h.aboutTwoHours} />
+    </div>
+  );
+}
+
+function BookedPreview() {
+  const { howItWorks: h, trustPanel: p } = useTranslation();
+  return (
+    <div className="w-full lg:max-w-[18.75rem] rounded-card bg-card text-ink p-4 xl:p-5 shadow-float">
       <div className="flex items-center gap-3 pb-4 mb-2 border-b border-border">
-        <span aria-hidden="true" className="w-10 h-10 rounded-full bg-brand text-white flex items-center justify-center shrink-0">
+        <span className="w-9 h-9 rounded-full bg-brand text-white flex items-center justify-center shrink-0">
           <Check className="w-4 h-4" />
         </span>
         <div className="min-w-0">
-          <p className="text-lg font-medium leading-tight">{h.booked}</p>
-          <p className="text-sm text-ink-sub mt-0.5">
+          <p className={cn(displayFont.className, 'text-lg font-semibold tracking-[-0.02em] leading-tight')}>{h.booked}</p>
+          <p className="text-xs text-ink-sub mt-0.5">
             <span className="inline-block">{p.exampleTitle} ·</span>{' '}
-            <span className="inline-block">{quote.who}</span>
+            <span className="inline-block">Marco R.</span>
           </p>
         </div>
       </div>
-      <p className="flex items-center gap-2.5 py-2 text-base"><CalendarDays className="w-4 h-4 shrink-0 text-brand" strokeWidth={1.75} />{h.when[demo.slot]}</p>
-      <p className="flex items-center gap-2.5 py-2 text-base"><MessageSquare className="w-4 h-4 shrink-0 text-brand" strokeWidth={1.75} />{h.chatOpen}</p>
-      <div className="flex items-start justify-between gap-3 mt-2 px-3.5 py-3 rounded-input bg-surface-alt tabular-nums">
+      <p className="flex items-center gap-2.5 py-2 text-sm"><CalendarDays className="w-4 h-4 shrink-0 text-brand" strokeWidth={1.75} />{h.when}</p>
+      <p className="flex items-center gap-2.5 py-2 text-sm"><MessageSquare className="w-4 h-4 shrink-0 text-brand" strokeWidth={1.75} />{h.chatOpen}</p>
+      <div className="flex items-start justify-between gap-3 mt-2 px-3.5 py-3 rounded-input bg-canvas">
         <div>
-          <p className="text-base">{h.chargedToday}</p>
-          <p className="text-sm text-ink-sub">{h.holdOnly.replace('{amount}', eur(holdAmount(quote.price)))}</p>
+          <p className="text-sm text-ink-sub">{h.chargedToday}</p>
+          <p className="text-xs text-ink-sub">{h.holdOnly.replace('{amount}', eur(EXAMPLE.holdAmount))}</p>
         </div>
-        <p className="text-xl font-medium leading-tight">{eur(0)}</p>
+        <p className={cn(displayFont.className, 'text-xl font-semibold tracking-[-0.03em] leading-tight')}>{eur(0)}</p>
       </div>
     </div>
   );
@@ -151,9 +116,8 @@ type Step = { title: string; desc: string };
 
 /* Swipeable, auto-advancing cards. Plays once while on screen, stops on the
  * last card, and hands control over for good as soon as the visitor swipes. */
-function Slideshow({ steps, demo }: { steps: Step[]; demo: Demo }) {
+function Slideshow({ steps }: { steps: Step[] }) {
   const h = useTranslation().howItWorks;
-  const { locale } = useLocale();
   const track = useRef<HTMLDivElement>(null);
   const autoScrollUntil = useRef(0);
   const [active, setActive] = useState(0);
@@ -213,11 +177,9 @@ function Slideshow({ steps, demo }: { steps: Step[]; demo: Demo }) {
       <div
         ref={track}
         onScroll={onScroll}
-        onPointerDown={() => setPlaying(false)}
-        onFocus={() => setPlaying(false)}
         tabIndex={0}
         role="group"
-        aria-label={`${h.title} ${h.accent}`}
+        aria-label={h.title}
         className="flex gap-3 overflow-x-auto scrollbar-none snap-x snap-mandatory scroll-px-4 sm:scroll-px-6 px-4 sm:px-6"
       >
         {steps.map(({ title, desc }, i) => {
@@ -229,12 +191,13 @@ function Slideshow({ steps, demo }: { steps: Step[]; demo: Demo }) {
               className={cn('relative isolate overflow-hidden shrink-0 snap-start w-[calc(100%-3.5rem)] max-w-[22.5rem] min-h-[30.25rem] flex flex-col rounded-panel px-5 py-7', TILES[i])}
             >
               {dark && <div aria-hidden="true" className={cn('absolute inset-0 -z-10', GLOW)} />}
-              <h3 className={cn(serifFont(locale).className, 'text-[1.75rem] font-medium tracking-[-0.02em] leading-tight', dark ? 'text-white' : 'text-ink')}>{title}</h3>
+              <h3 className={cn(displayFont.className, 'text-[1.75rem] font-semibold tracking-[-0.035em] leading-tight', dark ? 'text-white' : 'text-ink')}>{title}</h3>
               <p className={cn('text-base leading-snug text-balance mt-2 mb-5', dark ? 'text-white/80' : 'text-ink-sub')}>{desc}</p>
               <div
+                aria-hidden="true"
                 className={cn('my-auto transition duration-700 ease-out-quart', i !== active && 'translate-y-4 scale-[0.97] opacity-75')}
               >
-                <Preview demo={demo} />
+                <Preview />
               </div>
             </div>
           );
@@ -274,62 +237,61 @@ function Slideshow({ steps, demo }: { steps: Step[]; demo: Demo }) {
 export default function HowItWorks() {
   const t = useTranslation();
   const h = t.howItWorks;
-  const { locale } = useLocale();
-  const [note, setNote] = useState<string | null>(null);
-  const [slot, setSlot] = useState<Slot>('morning');
-  const [quote, setQuote] = useState(1);
-  const demo: Demo = { note, setNote, slot, setSlot, quote, setQuote };
   const steps: Step[] = [h.step1, h.step2, h.step3];
 
   return (
-    // Below lg the children carry their own gutters so the slideshow can run
-    // edge to edge.
-    <section id="how-it-works" className="scroll-mt-16 max-w-7xl mx-auto lg:px-8 pb-20 lg:pb-28">
-      <div className="px-4 sm:px-6 lg:px-0 flex items-end justify-between gap-8">
-        <div>
-          <SerifHeading title={h.title} accent={h.accent} />
-          <p className="mt-4 max-w-[30rem] text-base lg:text-lg leading-relaxed text-ink-sub">{h.subtitle}</p>
+    <section id="how-it-works" className={cn(bodyFont.className, 'scroll-mt-16 bg-canvas py-10 lg:pt-4 lg:pb-16')}>
+      {/* lg+: framed panel with the same edges, padding and radius as
+          TrustPanel above it — change both together. Below lg the children
+          carry their own gutters so the slideshow can run edge to edge. */}
+      <div className="max-w-7xl mx-auto lg:px-8">
+        <div className="lg:p-10 xl:p-16 lg:rounded-panel lg:border lg:border-border lg:shadow-card">
+          <div className="px-4 sm:px-6 lg:px-0 flex items-center justify-between gap-8">
+            <h2 className={cn(displayFont.className, 'text-4xl lg:text-5xl font-semibold tracking-[-0.04em] [word-spacing:0.07em] leading-[1.06] text-ink')}>{h.title}</h2>
+            <Link
+              href="/requests/new"
+              className="hidden lg:flex shrink-0 items-center gap-2.5 h-13 px-6 rounded-input bg-brand hover:bg-brand-dark text-white font-semibold shadow-elevated transition-colors duration-150"
+            >
+              {t.heroCard.postRequestTitle} <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <Slideshow steps={steps} />
+
+          <ol className="hidden lg:grid grid-cols-3 gap-x-6 mt-12">
+            {steps.map(({ title, desc }, i) => {
+              const Preview = PREVIEWS[i];
+              return (
+                <li key={title} className="min-w-0 grid row-span-2 grid-rows-subgrid">
+                  <div aria-hidden="true" className={cn('relative isolate overflow-hidden h-full min-h-[21.5rem] px-4 py-8 flex items-center justify-center rounded-panel', TILES[i])}>
+                    {i === steps.length - 1 && <div className={cn('absolute inset-0 -z-10', GLOW)} />}
+                    <Preview />
+                  </div>
+                  <div className="flex gap-3.5 mt-5">
+                    <span className="w-7 h-7 shrink-0 rounded-full border border-brand text-brand text-sm font-semibold flex items-center justify-center">{i + 1}</span>
+                    <div>
+                      <h3 className={cn(displayFont.className, 'text-xl font-semibold tracking-[-0.02em] leading-7 text-ink')}>{title}</h3>
+                      <p className="text-base leading-normal text-balance text-ink-sub mt-1">{desc}</p>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="px-4 sm:px-6 lg:px-0 mt-7 lg:mt-11">
+            <div className="flex flex-col lg:flex-row lg:items-baseline justify-between gap-x-8 gap-y-3 pt-5 lg:pt-6 border-t border-border">
+              <p className="text-sm lg:text-base text-ink-sub">
+                {h.directBefore}{' '}
+                <Link href="/browse" className="font-semibold text-brand hover:text-brand-dark whitespace-nowrap transition-colors duration-150">
+                  {h.directLink} <ArrowRight className="inline w-4 h-4 align-[-3px]" />
+                </Link>{' '}
+                {h.directAfter}
+              </p>
+              <p className="text-xs text-ink-sub shrink-0">{h.exampleNote}</p>
+            </div>
+          </div>
         </div>
-        <Link
-          href="/requests/new"
-          className="hidden lg:inline-flex shrink-0 items-center gap-2.5 h-13 px-7 rounded-full bg-brand hover:bg-brand-dark text-white text-base font-medium transition-colors duration-150"
-        >
-          {t.heroCard.postRequestTitle} <ArrowRight className="w-4 h-4" />
-        </Link>
-      </div>
-
-      <Slideshow steps={steps} demo={demo} />
-
-      <ol className="hidden lg:grid grid-cols-3 gap-x-6 mt-12">
-        {steps.map(({ title, desc }, i) => {
-          const Preview = PREVIEWS[i];
-          return (
-            <li key={title} className="min-w-0 grid row-span-2 grid-rows-subgrid">
-              <div className={cn('relative isolate overflow-hidden h-full min-h-[23rem] px-4 py-8 flex items-center justify-center rounded-panel', TILES[i])}>
-                {i === steps.length - 1 && <div aria-hidden="true" className={cn('absolute inset-0 -z-10', GLOW)} />}
-                <Preview demo={demo} />
-              </div>
-              <div className="flex gap-3.5 mt-5">
-                <span className="w-7 h-7 shrink-0 rounded-full border border-brand text-brand text-sm font-medium flex items-center justify-center">{i + 1}</span>
-                <div>
-                  <h3 className={cn(serifFont(locale).className, 'text-xl font-medium tracking-[-0.01em] leading-7 text-ink')}>{title}</h3>
-                  <p className="text-base leading-normal text-balance text-ink-sub mt-1">{desc}</p>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="mx-4 sm:mx-6 lg:mx-0 mt-7 lg:mt-12 pt-5 lg:pt-6 border-t border-border flex flex-col lg:flex-row lg:items-baseline justify-between gap-x-8 gap-y-3">
-        <p className="text-sm lg:text-base text-ink-sub">
-          {h.directBefore}{' '}
-          <Link href="/browse" className="font-medium text-brand hover:underline underline-offset-4 whitespace-nowrap">
-            {h.directLink} <ArrowRight className="inline w-4 h-4 align-[-3px]" />
-          </Link>{' '}
-          {h.directAfter}
-        </p>
-        <p className="text-xs text-ink-sub shrink-0">{h.exampleNote}</p>
       </div>
     </section>
   );

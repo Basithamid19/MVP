@@ -19,7 +19,6 @@ export interface Dictionary {
     eyebrow: string;
     headline: string;
     headlineHighlight: string;
-    subheadline: string;
     searchPlaceholder: string;
     search: string;
     popular: string;
@@ -66,9 +65,12 @@ export interface Dictionary {
     step2: { title: string; desc: string };
     step3: { title: string; desc: string };
     exampleDesc: string;
+    view: string;
+    accept: string;
     aboutOneHour: string;
     aboutTwoHours: string;
     booked: string;
+    when: string;
     chatOpen: string;
     chargedToday: string;
     holdOnly: string;
@@ -78,10 +80,6 @@ export interface Dictionary {
     exampleNote: string;
     play: string;
     pause: string;
-    accent: string;
-    subtitle: string;
-    selected: string;
-    when: { morning: string; afternoon: string; evening: string };
   };
 
   // Meet our pros
@@ -94,6 +92,14 @@ export interface Dictionary {
     reviews: string;
     noReviewsYet: string;
     viewProfile: string;
+  };
+
+  // Testimonials
+  testimonials: {
+    label: string;
+    title: string;
+    subtitle: string;
+    seeMore: string;
   };
 
   siteNav: {
@@ -331,10 +337,9 @@ export interface Dictionary {
     price: string;
     fee: string;
     total: string;
+    holdReleased: string;
+    due: string;
     holdNote: string;
-    stage1: string;
-    stage2: string;
-    stage3: string;
   };
 
   // Trust banner (carousel + Built for Trust section)

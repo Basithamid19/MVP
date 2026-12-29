@@ -17,7 +17,6 @@ export const lt: Dictionary = {
     eyebrow: 'Patikimi vietiniai meistrai Vilniuje',
     headline: 'Jūsų namai — mūsų rūpestis.',
     headlineHighlight: 'Visada patikimai.',
-    subheadline: 'Užsakykite patikrintus vietinius meistrus remontui, valymui, perkraustymui ir kitiems darbams.',
     searchPlaceholder: 'Kokios pagalbos reikia?',
     search: 'Ieškoti',
     popular: 'Populiaru:',
@@ -56,14 +55,17 @@ export const lt: Dictionary = {
   },
 
   howItWorks: {
-    title: 'Nuo varvančio čiaupo iki',
+    title: 'Nuo varvančio čiaupo iki atlikto darbo.',
     step1: { title: 'Aprašykite darbą', desc: 'Parašykite, kas nutiko, pridėkite nuotrauką ir pasirinkite laiką.' },
     step2: { title: 'Palyginkite pasiūlymus', desc: 'Patvirtinti meistrai atsiunčia kainą. Išsirinkite tinkamiausią.' },
     step3: { title: 'Užsakykite meistrą', desc: 'Užsakymą užtikrina nedidelė rezervacija kortelėje. Mokate po darbo.' },
     exampleDesc: 'Virtuvės čiaupas varva jau dvi dienas.',
+    view: 'Žiūrėti',
+    accept: 'Priimti',
     aboutOneHour: 'Apie 1 val.',
     aboutTwoHours: 'Apie 2 val.',
     booked: 'Užsakyta',
+    when: 'Ketvirtadienio rytas',
     chatOpen: 'Galite rašyti meistrui',
     chargedToday: 'Šiandien nuskaičiuota',
     holdOnly: 'Tik laikina {amount} rezervacija',
@@ -73,10 +75,6 @@ export const lt: Dictionary = {
     exampleNote: 'Vardai, kainos ir įvertinimai yra pavyzdiniai.',
     play: 'Leisti',
     pause: 'Pristabdyti',
-    accent: 'atlikto darbo.',
-    subtitle: 'Išbandykite: pakeiskite aprašymą, laiką ar pasiūlymą ir matysite, kaip keičiasi užsakymas.',
-    selected: 'Pasirinkta',
-    when: { morning: 'Ketvirtadienio rytas', afternoon: 'Ketvirtadienio diena', evening: 'Ketvirtadienio vakaras' },
   },
 
   meetPros: {
@@ -88,6 +86,13 @@ export const lt: Dictionary = {
     reviews: 'atsiliepimai',
     noReviewsYet: 'Dar be atsiliepimų',
     viewProfile: 'Žiūrėti profilį',
+  },
+
+  testimonials: {
+    label: 'Atsiliepimai',
+    title: 'Ką sako mūsų klientai',
+    subtitle: 'Naujausi klientų, užsakiusių per Aladdin, atsiliepimai.',
+    seeMore: 'Žiūrėti meistrus ir jų atsiliepimus',
   },
 
   siteNav: {
@@ -309,10 +314,9 @@ export const lt: Dictionary = {
     price: 'Meistro kaina',
     fee: 'Paslaugos mokestis',
     total: 'Iš viso',
+    holdReleased: '{amount} rezervacija atšaukiama automatiškai.',
+    due: 'Mokėti {amount}',
     holdNote: 'Rezervuota suma nuskaičiuojama tik tada, jei užsakymą atšaukiate vėlai arba meistras jūsų neranda sutartu laiku.',
-    stage1: 'Kortelėje rezervuota {hold}. Dar nieko nesumokėjote.',
-    stage2: 'Vis dar niekas nenuskaičiuota. Jei kas ne taip, praneškite, ir mokėjimas palauks.',
-    stage3: 'Patvirtinate darbą, rezervacija atšaukiama ir nuskaičiuojama {total}.',
   },
 
   trustBanner: {

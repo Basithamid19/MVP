@@ -4,19 +4,23 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, Search, Star } from 'lucide-react';
-import { SerifHeading } from '@/components/editorial';
-import { useTranslation } from '@/lib/i18n';
+import { AvatarStack } from '@/components/ui';
+import { bodyFont, serifFont } from '@/lib/home-fonts';
+import { useLocale, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /* Homepage hero — one job: search. No photo here; the service cards directly
  * below are the imagery. */
 export default function HomeHero({
   ratingStat,
+  faces,
 }: {
   /** Real platform rating, or null when there isn't enough feedback yet. */
   ratingStat: { avg: number; count: number } | null;
+  faces: { name: string }[];
 }) {
   const t = useTranslation();
+  const serif = serifFont(useLocale().locale);
   const router = useRouter();
   const [query, setQuery] = useState('');
 
@@ -34,15 +38,12 @@ export default function HomeHero({
   ];
 
   return (
-    <section>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-9 md:pt-24 md:pb-16 md:text-center">
-        <SerifHeading
-          as="h1"
-          title={t.hero.headline}
-          accent={t.hero.headlineHighlight}
-          className="max-w-3xl md:mx-auto text-[2.75rem] md:text-6xl lg:text-7xl leading-[1.06]"
-        />
-        <p className="max-w-[27rem] md:mx-auto mt-4 md:mt-6 text-base md:text-lg leading-relaxed text-balance text-ink-sub">{t.hero.subheadline}</p>
+    <section className={cn(bodyFont.className, 'bg-canvas')}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-9 md:pt-24 md:pb-20 md:text-center">
+        <h1 className={cn(serif.className, 'max-w-3xl md:mx-auto text-[2.75rem] md:text-6xl lg:text-7xl font-medium tracking-[-0.025em] leading-[1.06] text-balance text-ink')}>
+          {t.hero.headline}{' '}
+          <em className="text-brand-deep">{t.hero.headlineHighlight}</em>
+        </h1>
 
         <form
           onSubmit={onSearch}
@@ -60,7 +61,7 @@ export default function HomeHero({
           <button
             type="submit"
             aria-label={t.hero.search}
-            className="shrink-0 w-12 h-12 md:w-auto md:h-13 md:px-7 flex items-center justify-center rounded-full bg-brand hover:bg-brand-dark text-white text-lg font-medium transition-colors duration-150"
+            className="shrink-0 w-12 h-12 md:w-auto md:h-13 md:px-7 flex items-center justify-center rounded-full bg-brand-deep hover:bg-brand text-white text-lg font-medium transition-colors duration-150"
           >
             <ArrowRight className="w-5 h-5 md:hidden" />
             <span className="hidden md:inline">{t.hero.search}</span>
@@ -73,7 +74,7 @@ export default function HomeHero({
               {i > 0 && <span aria-hidden="true" className="w-1 h-1 rounded-full bg-border" />}
               <Link
                 href={href}
-                className={cn('px-4 py-2 underline-offset-4 hover:underline', i === 0 ? 'font-medium text-brand' : 'text-ink-sub hover:text-ink')}
+                className={cn('px-4 py-2 underline-offset-4 hover:underline', i === 0 ? 'font-medium text-brand-deep' : 'text-ink-sub hover:text-ink')}
               >
                 {label}
               </Link>
@@ -83,8 +84,9 @@ export default function HomeHero({
 
         {ratingStat && (
           <div className="hidden md:flex items-center justify-center gap-3 mt-4">
-            <p className="flex items-center gap-1 text-sm tabular-nums text-ink-sub">
-              <Star className="w-4 h-4 text-brand fill-brand" />
+            {faces.length > 0 && <AvatarStack people={faces} size="sm" />}
+            <p className="flex items-center gap-1 text-sm text-ink-sub">
+              <Star className="w-4 h-4 text-caution fill-caution" />
               <span className="text-ink font-semibold">{ratingStat.avg.toFixed(1)}</span>
               <span>· {ratingStat.count} {t.meetPros.reviews}</span>
             </p>

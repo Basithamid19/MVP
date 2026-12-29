@@ -17,7 +17,6 @@ export const en: Dictionary = {
     eyebrow: 'Trusted local pros in Vilnius',
     headline: 'Your home, handled.',
     headlineHighlight: 'Properly.',
-    subheadline: 'Book ID-verified local pros for repairs, cleaning, moving and more.',
     searchPlaceholder: 'What do you need help with?',
     search: 'Search',
     popular: 'Popular:',
@@ -56,14 +55,17 @@ export const en: Dictionary = {
   },
 
   howItWorks: {
-    title: 'From dripping tap',
+    title: 'From dripping tap to done.',
     step1: { title: 'Describe the job', desc: 'Say what’s wrong, add a photo and pick a time.' },
     step2: { title: 'Compare quotes', desc: 'Verified pros send you a price. Pick the one that suits you.' },
     step3: { title: 'Book your pro', desc: 'A small card hold secures it. You’re charged after the job.' },
     exampleDesc: 'Kitchen tap has been dripping for two days.',
+    view: 'View',
+    accept: 'Accept',
     aboutOneHour: 'About 1 hour',
     aboutTwoHours: 'About 2 hours',
     booked: 'You’re booked',
+    when: 'Thursday morning',
     chatOpen: 'Chat with your pro is open',
     chargedToday: 'Charged today',
     holdOnly: '{amount} temporary hold only',
@@ -73,10 +75,6 @@ export const en: Dictionary = {
     exampleNote: 'Names, prices and ratings shown are examples.',
     play: 'Play',
     pause: 'Pause',
-    accent: 'to done.',
-    subtitle: 'Try it below: change the note, the time or the quote and watch the booking update.',
-    selected: 'Selected',
-    when: { morning: 'Thursday morning', afternoon: 'Thursday afternoon', evening: 'Thursday evening' },
   },
 
   meetPros: {
@@ -88,6 +86,13 @@ export const en: Dictionary = {
     reviews: 'reviews',
     noReviewsYet: 'No reviews yet',
     viewProfile: 'View profile',
+  },
+
+  testimonials: {
+    label: 'Testimonials',
+    title: 'What Our Customers Say',
+    subtitle: 'Recent reviews from customers who booked through Aladdin.',
+    seeMore: 'See pros and their reviews',
   },
 
   siteNav: {
@@ -309,10 +314,9 @@ export const en: Dictionary = {
     price: 'Pro’s price',
     fee: 'Service fee',
     total: 'Total',
+    holdReleased: '{amount} hold released automatically.',
+    due: '{amount} due',
     holdNote: 'The hold is kept only if you cancel late or miss the visit.',
-    stage1: '{hold} is reserved on your card. You haven’t paid anything yet.',
-    stage2: 'Still nothing charged. If something is wrong, report it and the charge waits.',
-    stage3: 'You confirm the job, the hold is released, and {total} is charged.',
   },
 
   trustBanner: {
