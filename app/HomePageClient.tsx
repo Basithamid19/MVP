@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import MobileNav from '@/components/MobileNav';
+import TrustPanel from '@/components/TrustPanel';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { useSession } from 'next-auth/react';
@@ -10,12 +11,11 @@ import {
   Search, Star, ShieldCheck,
   ArrowRight, ArrowUpRight, Clock,
   ChevronRight, Users,
-  Shield, CreditCard, Tag, UserCheck, Check,
+  Shield, CreditCard, Tag, UserCheck,
   Wrench, Hammer, ScrollText, BellRing,
 } from 'lucide-react';
 import { buttonVariants, Avatar, AvatarStack } from '@/components/ui';
 import { avatarUrl } from '@/lib/avatar';
-import { CUSTOMER_FEE_RATE, feeBreakdown } from '@/lib/fees';
 import { AladdinIcon, BroomIcon, ElectricianIcon } from '@/components/icons';
 import { useTranslation } from '@/lib/i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -78,101 +78,6 @@ export interface HomeReview {
 export interface HomeRatingStat {
   avg:   number;
   count: number;
-}
-
-/* ─── Trust panel (md+) ─────────────────────────────────────────────────────
- * Shows the payment lifecycle on one worked example instead of claiming trust.
- * Amounts come from lib/fees.ts — the same maths the payment code charges —
- * and every step mirrors lib/booking-lifecycle.ts. Keep the hold note: the
- * hold IS captured on a late cancellation or customer no-show.
- * ────────────────────────────────────────────────────────────────────────── */
-const EXAMPLE = feeBreakdown(80);
-const FEE_PERCENT = Math.round(CUSTOMER_FEE_RATE * 100);
-const eur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
-
-function TrustPanel() {
-  const t = useTranslation();
-  const p = t.trustPanel;
-  const points = [
-    { Icon: UserCheck, ...p.verified },
-    { Icon: Tag,       ...p.pricing },
-    { Icon: Shield,    ...p.dispute },
-  ];
-  const steps = [
-    { ...p.stepBook, amount: eur(EXAMPLE.holdAmount),    note: p.held },
-    { ...p.stepJob,  amount: eur(0),                     note: p.charged },
-    { ...p.stepDone, amount: eur(EXAMPLE.customerTotal), note: p.charged },
-  ];
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-      viewport={{ once: true }}
-      className="hidden md:grid lg:grid-cols-[1fr_minmax(0,464px)] gap-12 xl:gap-20 items-center mt-16 p-10 xl:p-16 rounded-hero bg-brand-dark text-white"
-    >
-      <div>
-        <h2 className="text-4xl xl:text-5xl font-semibold tracking-tight leading-[1.12]">
-          <span className="block">{p.title1}</span>
-          <span className="block">{p.title2}</span>
-        </h2>
-        <p className="text-base leading-relaxed text-white/80 text-pretty max-w-md mt-4">{p.desc}</p>
-
-        <ul className="grid gap-5 mt-10">
-          {points.map(({ Icon, title, desc }) => (
-            <li key={title} className="flex gap-4">
-              <Icon className="w-5 h-5 mt-0.5 shrink-0 text-white/70" strokeWidth={1.75} />
-              <div>
-                <p className="text-base font-semibold leading-snug">{title}</p>
-                <p className="text-sm leading-relaxed text-white/80">{desc}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="bg-card text-ink rounded-panel p-7">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <p className="text-xs text-ink-sub">{p.exampleLabel}</p>
-            <p className="text-lg font-semibold tracking-tight">{p.exampleTitle}</p>
-          </div>
-          <img src="/images/services/plumbing.jpg" alt="" width={56} height={56} loading="lazy" className="w-14 h-14 rounded-input object-cover shrink-0" />
-        </div>
-
-        <ol className="mt-6">
-          {steps.map(({ title, desc, amount, note }, idx) => {
-            const last = idx === steps.length - 1;
-            return (
-              <li key={title} className={`relative flex gap-3.5 ${last ? '' : 'pb-6'}`}>
-                {!last && <span aria-hidden="true" className="absolute left-[11px] top-6 bottom-0 w-0.5 bg-brand-muted" />}
-                <span aria-hidden="true" className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${last ? 'bg-brand' : 'bg-brand-muted text-brand'}`}>
-                  {last ? <span className="w-2.5 h-2.5 rounded-full bg-card" /> : <Check className="w-3.5 h-3.5" />}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold leading-6">{title}</p>
-                  <p className="text-xs text-ink-sub">{desc}</p>
-                </div>
-                <div className="text-right tabular-nums shrink-0">
-                  <p className={`text-sm font-semibold leading-6 ${last ? 'text-brand' : ''}`}>{amount}</p>
-                  <p className="text-xs text-ink-sub">{note}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-
-        <dl className="mt-6 px-4 py-3 rounded-card bg-canvas text-sm text-ink-sub tabular-nums">
-          <div className="flex justify-between py-1"><dt>{p.price}</dt><dd>{eur(EXAMPLE.price)}</dd></div>
-          <div className="flex justify-between py-1"><dt>{p.fee} ({FEE_PERCENT}%)</dt><dd>{eur(EXAMPLE.fee)}</dd></div>
-          <div className="flex justify-between py-1 font-semibold text-ink"><dt>{p.total}</dt><dd>{eur(EXAMPLE.customerTotal)}</dd></div>
-        </dl>
-
-        <p className="text-xs leading-relaxed text-ink-sub mt-4">{p.holdNote} {t.trustShort.stripe}</p>
-      </div>
-    </motion.div>
-  );
 }
 
 const BOOKING_STATUS_STYLES: Record<string, string> = {

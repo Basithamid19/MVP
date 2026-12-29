@@ -12,6 +12,7 @@
   /*   Distinct from semantic success green (--color-trust at #15803d).          */
   --color-brand:       #1e6b58;   /* primary brand / CTAs / active states        */
   --color-brand-dark:  #175447;   /* hover / pressed                             */
+  --color-brand-deep:  #12483b;   /* large dark brand surfaces (trust panel)     */
   --color-brand-light: #2c8a6e;   /* secondary brand accent                      */
   --color-brand-muted: #e5f3f0;   /* barely-there jade tint for hover bg, chips  */
 

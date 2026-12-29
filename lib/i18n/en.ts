@@ -278,6 +278,8 @@ export const en: Dictionary = {
     price: 'Pro’s price',
     fee: 'Service fee',
     total: 'Total',
+    holdReleased: '{amount} hold released automatically.',
+    due: '{amount} due',
     holdNote: 'The hold is kept only if you cancel late or miss the visit.',
   },
 

@@ -302,6 +302,8 @@ export interface Dictionary {
     price: string;
     fee: string;
     total: string;
+    holdReleased: string;
+    due: string;
     holdNote: string;
   };
 

@@ -278,6 +278,8 @@ export const lt: Dictionary = {
     price: 'Meistro kaina',
     fee: 'Paslaugos mokestis',
     total: 'Iš viso',
+    holdReleased: '{amount} rezervacija atšaukiama automatiškai.',
+    due: 'Mokėti {amount}',
     holdNote: 'Rezervuota suma nuskaičiuojama tik tada, jei užsakymą atšaukiate vėlai arba meistras jūsų neranda sutartu laiku.',
   },
 
