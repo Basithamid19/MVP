@@ -62,16 +62,26 @@ export interface Dictionary {
 
   // How it works
   howItWorks: {
-    label: string;
     title: string;
-    subtitle: string;
-    step: string;
-    step1Title: string;
-    step1Desc: string;
-    step2Title: string;
-    step2Desc: string;
-    step3Title: string;
-    step3Desc: string;
+    step1: { title: string; desc: string };
+    step2: { title: string; desc: string };
+    step3: { title: string; desc: string };
+    exampleDesc: string;
+    view: string;
+    accept: string;
+    aboutOneHour: string;
+    aboutTwoHours: string;
+    booked: string;
+    when: string;
+    chatOpen: string;
+    chargedToday: string;
+    holdOnly: string;
+    directBefore: string;
+    directLink: string;
+    directAfter: string;
+    exampleNote: string;
+    play: string;
+    pause: string;
   };
 
   // Meet our pros
@@ -266,13 +276,6 @@ export interface Dictionary {
     repairs:    { title: string; desc: string };
     logistics:  { title: string; desc: string };
     assembly:   { title: string; desc: string };
-  };
-
-  // How It Works — hook lines
-  howItWorksHooks: {
-    hook1: string;
-    hook2: string;
-    hook3: string;
   };
 
   // Trust card on phones

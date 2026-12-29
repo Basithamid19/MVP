@@ -1,9 +1,10 @@
 'use client';
 
-import { DM_Sans, Plus_Jakarta_Sans } from 'next/font/google';
 import { motion } from 'motion/react';
 import { Check, Lock, ShieldCheck, Tag, UserCheck } from 'lucide-react';
-import { CUSTOMER_FEE_RATE, feeBreakdown } from '@/lib/fees';
+import { CUSTOMER_FEE_RATE } from '@/lib/fees';
+import { EXAMPLE, eur } from '@/lib/home-example';
+import { bodyFont, displayFont } from '@/lib/home-fonts';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -12,16 +13,8 @@ import { cn } from '@/lib/utils';
  * Amounts come from lib/fees.ts — the same maths the payment code charges —
  * and every step mirrors lib/booking-lifecycle.ts. Keep the hold note: the
  * hold IS captured on a late cancellation or customer no-show.
- *
- * This panel has its own type pairing (Plus Jakarta Sans + DM Sans); the rest
- * of the app is Manrope. Below the fold, so neither font is preloaded.
  * ────────────────────────────────────────────────────────────────────────── */
-const display = Plus_Jakarta_Sans({ subsets: ['latin', 'latin-ext'], display: 'swap', preload: false });
-const body = DM_Sans({ subsets: ['latin', 'latin-ext'], display: 'swap', preload: false });
-
-const EXAMPLE = feeBreakdown(80);
 const FEE_PERCENT = Math.round(CUSTOMER_FEE_RATE * 100);
-const eur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
 
 export default function TrustPanel() {
   const t = useTranslation();
@@ -44,7 +37,7 @@ export default function TrustPanel() {
       transition={{ duration: 0.4 }}
       viewport={{ once: true }}
       className={cn(
-        body.className,
+        bodyFont.className,
         'relative isolate overflow-hidden hidden md:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,472px)]',
         'gap-12 xl:gap-20 items-center mt-16 p-10 xl:p-16 rounded-panel bg-brand-deep text-white shadow-elevated',
       )}
@@ -57,7 +50,7 @@ export default function TrustPanel() {
 
       <div>
         {/* text-white is required: the base layer sets every heading to ink */}
-        <h2 className={cn(display.className, 'text-5xl lg:text-[2.5rem] xl:text-[3.5rem] font-semibold tracking-[-0.045em] leading-[1.03] text-white')}>
+        <h2 className={cn(displayFont.className, 'text-5xl lg:text-[2.5rem] xl:text-[3.5rem] font-semibold tracking-[-0.045em] leading-[1.03] text-white')}>
           <span className="block">{p.title1}</span>
           <span className="block">{p.title2}</span>
         </h2>
@@ -70,7 +63,7 @@ export default function TrustPanel() {
                 <Icon className="w-[18px] h-[18px] text-white" strokeWidth={1.75} />
               </span>
               <div>
-                <p className={cn(display.className, 'text-base font-semibold tracking-[-0.02em] leading-snug')}>{title}</p>
+                <p className={cn(displayFont.className, 'text-base font-semibold tracking-[-0.02em] leading-snug')}>{title}</p>
                 <p className="text-sm leading-relaxed text-white/80">{desc}</p>
               </div>
             </li>
@@ -82,7 +75,7 @@ export default function TrustPanel() {
         <div className="flex items-center justify-between gap-4 pb-6 border-b border-border">
           <div>
             <p className="text-sm text-ink-sub">{p.exampleLabel}</p>
-            <p className={cn(display.className, 'text-xl font-semibold tracking-[-0.03em] mt-1')}>{p.exampleTitle}</p>
+            <p className={cn(displayFont.className, 'text-xl font-semibold tracking-[-0.03em] mt-1')}>{p.exampleTitle}</p>
           </div>
           <img
             src="/images/services/plumbing.jpg"

@@ -38,6 +38,10 @@
   --color-cat-assembly:        #e9eddb;   /* soft moss                           */
   --color-cat-assembly-ink:    #4e5b21;
 
+  /* ── Illustration tiles (homepage How it works) ───────────────────────────── */
+  --color-tile-mist: #e0e9e6;
+  --color-tile-sand: #f2e5d2;
+
   /* ── Text hierarchy ───────────────────────────────────────────────────────── */
   --color-ink:      #1a1f2e;   /* primary text — charcoal with navy undertone    */
   --color-ink-sub:  #4a5568;   /* secondary text — body copy, descriptions       */
@@ -82,6 +86,13 @@
   /*   One easing for the whole app. Durations: 150 (hover), 250 (entrance),     */
   /*   400 (large panels) — duration-<n> utilities are numeric in Tailwind v4.   */
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  /* Slideshow progress — duration must match SLIDE_MS in HowItWorks.tsx */
+  --animate-slide-fill: slide-fill 5s linear both;
+  @keyframes slide-fill {
+    from { width: 0; }
+    to   { width: 100%; }
+  }
 
   /* ── Radius scale ─────────────────────────────────────────────────────────── */
   /*   Use these semantic names in new components and updated pages.             */

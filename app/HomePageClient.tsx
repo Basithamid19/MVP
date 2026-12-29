@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import MobileNav from '@/components/MobileNav';
+import HowItWorks from '@/components/HowItWorks';
 import TrustPanel from '@/components/TrustPanel';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
@@ -10,9 +11,9 @@ import { useSession } from 'next-auth/react';
 import {
   Search, Star, ShieldCheck,
   ArrowRight, ArrowUpRight, Clock,
-  ChevronRight, Users,
+  ChevronRight,
   Shield, CreditCard, Tag, UserCheck,
-  Wrench, Hammer, ScrollText, BellRing,
+  Wrench, Hammer,
 } from 'lucide-react';
 import { buttonVariants, Avatar, AvatarStack } from '@/components/ui';
 import { avatarUrl } from '@/lib/avatar';
@@ -59,9 +60,6 @@ const SERVICE_CARDS: { slug: string; cardKey: CardKey; priceFrom: number }[] = [
   { slug: 'moving-help', cardKey: 'logistics', priceFrom: 50 },
   { slug: 'furniture-assembly', cardKey: 'assembly', priceFrom: 40 },
 ];
-
-/* Step icons only — the copy comes from the dictionary at render time. */
-const HOW_IT_WORKS_ICONS = [Users, ScrollText, BellRing];
 
 /* Real customer reviews and the real platform rating are fetched by the RSC
  * wrapper (app/page.tsx) — visible reviews only, first names only. There are
@@ -389,60 +387,7 @@ export default function LandingPage({
       </section>
 
       {/* ── 3. How It Works ── */}
-      <section className="py-10 sm:py-16 bg-surface-alt overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          {/* Header */}
-          <div className="text-center mb-6 sm:mb-8">
-            <p className="text-2xs font-bold text-brand uppercase tracking-widest mb-3">{t.howItWorks.label}</p>
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink mb-3">
-              {t.howItWorks.title}
-            </h2>
-            <p className="text-ink-sub text-sm sm:text-base max-w-xl mx-auto">
-              {t.howItWorks.subtitle}
-            </p>
-          </div>
-
-          {/* Editorial path list */}
-          <div className="max-w-lg mx-auto divide-y divide-border-dim/40">
-            {HOW_IT_WORKS_ICONS.map((Icon, idx) => {
-              const titles = [t.howItWorks.step1Title, t.howItWorks.step2Title, t.howItWorks.step3Title];
-              const descs  = [t.howItWorks.step1Desc,  t.howItWorks.step2Desc,  t.howItWorks.step3Desc];
-              const hooks  = [t.howItWorksHooks.hook1,  t.howItWorksHooks.hook2,  t.howItWorksHooks.hook3];
-              const urgent = idx === 2;
-              return (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: idx * 0.1 }}
-                  viewport={{ once: true }}
-                  className="flex gap-4 py-5"
-                >
-                  <div className="w-11 h-11 bg-brand rounded-card flex items-center justify-center shrink-0 mt-0.5">
-                    <Icon className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className={`text-lg leading-tight mb-1 ${urgent ? 'font-bold' : 'font-semibold'} text-ink`}>
-                      {titles[idx]}
-                    </h3>
-                    <p className="text-sm text-brand mb-2 leading-snug">{hooks[idx]}</p>
-                    <p className="text-sm text-ink-sub leading-relaxed">{descs[idx]}</p>
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-
-          {/* Section CTA — secondary: the hero owns the primary action */}
-          <div className="text-center mt-6 sm:mt-10">
-            <Link href="/requests/new" className={buttonVariants({ variant: 'outline', size: 'xl' })}>
-              {t.heroCard.postRequestTitle} <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-        </div>
-      </section>
+      <HowItWorks />
 
       {/* Photo break */}
       <div className="relative w-full aspect-[3/2] sm:aspect-[16/5] overflow-hidden bg-surface-alt">

@@ -57,16 +57,26 @@ export const en: Dictionary = {
   },
 
   howItWorks: {
-    label: 'How it works',
-    title: 'Three steps to getting it done',
-    subtitle: 'From posting a job to booking a professional — it takes less than 5 minutes.',
-    step: 'Step',
-    step1Title: 'Describe your job',
-    step1Desc: 'Tell us what you need done, your location, and when you need it. Takes under 2 minutes.',
-    step2Title: 'Compare professionals',
-    step2Desc: 'Browse verified local pros, read real reviews, and compare transparent prices.',
-    step3Title: 'Book with confidence',
-    step3Desc: 'Secure your booking, pay safely, and leave a review when the job is done.',
+    title: 'From dripping tap to done.',
+    step1: { title: 'Describe the job', desc: 'Say what’s wrong, add a photo and pick a time.' },
+    step2: { title: 'Compare quotes', desc: 'Verified pros send you a price. Pick the one that suits you.' },
+    step3: { title: 'Book your pro', desc: 'A small card hold secures it. You’re charged after the job.' },
+    exampleDesc: 'Kitchen tap has been dripping for two days.',
+    view: 'View',
+    accept: 'Accept',
+    aboutOneHour: 'About 1 hour',
+    aboutTwoHours: 'About 2 hours',
+    booked: 'You’re booked',
+    when: 'Thursday morning',
+    chatOpen: 'Chat with your pro is open',
+    chargedToday: 'Charged today',
+    holdOnly: '{amount} temporary hold only',
+    directBefore: 'Already know who you want?',
+    directLink: 'Find a pro',
+    directAfter: 'and send the request straight to them.',
+    exampleNote: 'Names, prices and ratings shown are examples.',
+    play: 'Play',
+    pause: 'Pause',
   },
 
   meetPros: {
@@ -245,12 +255,6 @@ export const en: Dictionary = {
     repairs:    { title: 'Handyman', desc: 'Small jobs, done right' },
     logistics:  { title: 'Moving help', desc: 'Make your next move easy' },
     assembly:   { title: 'Furniture assembly', desc: 'Built and mounted for you' },
-  },
-
-  howItWorksHooks: {
-    hook1: 'Know who you want? Book directly.',
-    hook2: 'Want quotes? Let pros come to you.',
-    hook3: 'Need someone today? Get priority matching.',
   },
 
   trustShort: {

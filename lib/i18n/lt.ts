@@ -57,16 +57,26 @@ export const lt: Dictionary = {
   },
 
   howItWorks: {
-    label: 'Kaip tai veikia',
-    title: 'Trys būdai gauti pagalbą',
-    subtitle: 'Rezervuokite tiesiai, surinkite pasiūlymus arba gaukite skubią pagalbą — Aladdin paruoštas.',
-    step: 'Žingsnis',
-    step1Title: 'Aprašykite darbą',
-    step1Desc: 'Papasakokite, ko jums reikia, nurodykite vietą ir laiką. Užtrunka mažiau nei 2 minutes.',
-    step2Title: 'Palyginkite specialistus',
-    step2Desc: 'Peržiūrėkite patvirtintus vietinius meistrus, skaitykite atsiliepimus ir palyginkite kainas.',
-    step3Title: 'Užsakykite su pasitikėjimu',
-    step3Desc: 'Patvirtinkite užsakymą, mokėkite saugiai ir palikite atsiliepimą, kai darbas bus atliktas.',
+    title: 'Nuo varvančio čiaupo iki atlikto darbo.',
+    step1: { title: 'Aprašykite darbą', desc: 'Parašykite, kas nutiko, pridėkite nuotrauką ir pasirinkite laiką.' },
+    step2: { title: 'Palyginkite pasiūlymus', desc: 'Patvirtinti meistrai atsiunčia kainą. Išsirinkite tinkamiausią.' },
+    step3: { title: 'Užsakykite meistrą', desc: 'Užsakymą užtikrina nedidelė rezervacija kortelėje. Mokate po darbo.' },
+    exampleDesc: 'Virtuvės čiaupas varva jau dvi dienas.',
+    view: 'Žiūrėti',
+    accept: 'Priimti',
+    aboutOneHour: 'Apie 1 val.',
+    aboutTwoHours: 'Apie 2 val.',
+    booked: 'Užsakyta',
+    when: 'Ketvirtadienio rytas',
+    chatOpen: 'Galite rašyti meistrui',
+    chargedToday: 'Šiandien nuskaičiuota',
+    holdOnly: 'Tik laikina {amount} rezervacija',
+    directBefore: 'Jau žinote, ko ieškote?',
+    directLink: 'Raskite meistrą',
+    directAfter: 'ir siųskite užklausą tiesiai jam.',
+    exampleNote: 'Vardai, kainos ir įvertinimai yra pavyzdiniai.',
+    play: 'Leisti',
+    pause: 'Pristabdyti',
   },
 
   meetPros: {
@@ -245,12 +255,6 @@ export const lt: Dictionary = {
     repairs:    { title: 'Meistras namams', desc: 'Smulkūs darbai, atlikti gerai' },
     logistics:  { title: 'Perkraustymo pagalba', desc: 'Lengvesnis persikraustymas' },
     assembly:   { title: 'Baldų surinkimas', desc: 'Surinksime ir pritvirtinsime' },
-  },
-
-  howItWorksHooks: {
-    hook1: 'Žinote ko norite? Užsisakykite tiesiai.',
-    hook2: 'Norite pasiūlymų? Tegul meistrai ateina pas jus.',
-    hook3: 'Reikia šiandien? Gausite prioritetinę atranką.',
   },
 
   trustShort: {
