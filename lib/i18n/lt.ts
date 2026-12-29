@@ -19,7 +19,7 @@ export const lt: Dictionary = {
     headlineHighlight: 'Visada patikimai.',
     subheadline: 'Tapatybę patvirtinę meistrai, aiški kaina iš anksto, o mokėjimas nuskaičiuojamas tik patvirtinus, kad darbas atliktas.',
     subheadlineShort: 'Tapatybę patvirtinę meistrai. Mokestis nuskaičiuojamas tik patvirtinus, kad darbas atliktas.',
-    searchPlaceholder: 'Ko jums reikia?',
+    searchPlaceholder: 'Kokios pagalbos reikia?',
     search: 'Ieškoti',
     popular: 'Populiaru:',
     markUrgent: 'Skubu',
@@ -249,11 +249,11 @@ export const lt: Dictionary = {
   },
 
   serviceCards: {
-    plumbing:   { title: 'Santechnika', desc: 'Nutekėjimai, vamzdžiai ir remontas' },
-    electrical: { title: 'Elektra', desc: 'Apšvietimas, gedimai ir taisymai' },
-    cleaning:   { title: 'Namų valymas', desc: 'Švarūs ir gaivūs namai' },
-    repairs:    { title: 'Meistras namams', desc: 'Smulkūs darbai, atlikti gerai' },
-    logistics:  { title: 'Perkraustymo pagalba', desc: 'Lengvesnis persikraustymas' },
+    plumbing:   { title: 'Santechnika', desc: 'Nutekėjimai, vamzdžiai ir įranga' },
+    electrical: { title: 'Elektra', desc: 'Apšvietimas, laidai ir gedimai' },
+    cleaning:   { title: 'Namų valymas', desc: 'Giluminis ir reguliarus valymas' },
+    repairs:    { title: 'Meistras namams', desc: 'Smulkūs darbai, atlikti tinkamai' },
+    logistics:  { title: 'Perkraustymo pagalba', desc: 'Rūpestingas pakavimas ir pervežimas' },
     assembly:   { title: 'Baldų surinkimas', desc: 'Surinksime ir pritvirtinsime' },
   },
 

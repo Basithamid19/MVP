@@ -19,7 +19,7 @@ export const en: Dictionary = {
     headlineHighlight: 'Properly.',
     subheadline: 'ID-verified pros, upfront quotes, and you\'re charged only after the job is confirmed complete.',
     subheadlineShort: 'ID-verified pros. Charged only after the job is confirmed complete.',
-    searchPlaceholder: 'What do you need?',
+    searchPlaceholder: 'What do you need help with?',
     search: 'Search',
     popular: 'Popular:',
     markUrgent: 'Mark urgent',
@@ -249,11 +249,11 @@ export const en: Dictionary = {
   },
 
   serviceCards: {
-    plumbing:   { title: 'Plumbing', desc: 'Leaks, pipes & repairs' },
-    electrical: { title: 'Electrical', desc: 'Lighting, faults & fixes' },
-    cleaning:   { title: 'Home cleaning', desc: 'A fresh, spotless home' },
-    repairs:    { title: 'Handyman', desc: 'Small jobs, done right' },
-    logistics:  { title: 'Moving help', desc: 'Make your next move easy' },
+    plumbing:   { title: 'Plumbing', desc: 'Leaks, pipework, and fixtures' },
+    electrical: { title: 'Electrical', desc: 'Lighting, wiring & faults' },
+    cleaning:   { title: 'Home cleaning', desc: 'Deep cleans and regular care' },
+    repairs:    { title: 'Handyman', desc: 'Small jobs, finished properly' },
+    logistics:  { title: 'Moving help', desc: 'Careful packing & transport' },
     assembly:   { title: 'Furniture assembly', desc: 'Built and mounted for you' },
   },
 

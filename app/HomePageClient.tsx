@@ -3,19 +3,20 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import MobileNav from '@/components/MobileNav';
+import HomeHero from '@/components/HomeHero';
 import HowItWorks from '@/components/HowItWorks';
+import ServiceGrid from '@/components/ServiceGrid';
 import TrustPanel from '@/components/TrustPanel';
-import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { useSession } from 'next-auth/react';
 import {
-  Search, Star, ShieldCheck,
-  ArrowRight, ArrowUpRight, Clock,
+  Star, ShieldCheck,
+  ArrowRight, Clock,
   ChevronRight,
   Shield, CreditCard, Tag, UserCheck,
   Wrench, Hammer,
 } from 'lucide-react';
-import { buttonVariants, Avatar, AvatarStack } from '@/components/ui';
+import { buttonVariants, Avatar } from '@/components/ui';
 import { avatarUrl } from '@/lib/avatar';
 import { AladdinIcon, BroomIcon, ElectricianIcon } from '@/components/icons';
 import { useTranslation } from '@/lib/i18n';
@@ -44,22 +45,6 @@ const onPhotoError = (seed: string, w: number, h: number) =>
     const fb = fallbackPhoto(seed, w, h);
     if (img.src !== fb) img.src = fb;
   };
-
-/* ─── Service cards ─────────────────────────────────────────────────────────
- * One row of data drives one responsive card (2-col tiles on phones → 3-col
- * cards on desktop). Photos live at /images/services/<cardKey>.jpg; copy comes from the
- * dictionary (t.serviceCards). `priceFrom` is in EUR.
- * ────────────────────────────────────────────────────────────────────────── */
-type CardKey = 'plumbing' | 'electrical' | 'cleaning' | 'repairs' | 'logistics' | 'assembly';
-
-const SERVICE_CARDS: { slug: string; cardKey: CardKey; priceFrom: number }[] = [
-  { slug: 'plumber', cardKey: 'plumbing', priceFrom: 40 },
-  { slug: 'electrician', cardKey: 'electrical', priceFrom: 45 },
-  { slug: 'cleaning', cardKey: 'cleaning', priceFrom: 30 },
-  { slug: 'handyman', cardKey: 'repairs', priceFrom: 35 },
-  { slug: 'moving-help', cardKey: 'logistics', priceFrom: 50 },
-  { slug: 'furniture-assembly', cardKey: 'assembly', priceFrom: 40 },
-];
 
 /* Real customer reviews and the real platform rating are fetched by the RSC
  * wrapper (app/page.tsx) — visible reviews only, first names only. There are
@@ -102,14 +87,12 @@ export default function LandingPage({
   ratingStat?:     HomeRatingStat | null;
 }) {
   const { data: session, status: sessionStatus } = useSession();
-  const router = useRouter();
   const t = useTranslation();
   // Footer CTAs are session-aware: 'loading' and unauthenticated both keep the
   // public log in / sign up pair; a signed-in user gets one link to their own
   // console instead of being invited to log in again.
   const signedIn = sessionStatus === 'authenticated' && !!session?.user;
   const roleHome = HOME_BY_ROLE[(session?.user as any)?.role] ?? '/dashboard';
-  const [searchQuery, setSearchQuery]   = useState('');
   const [recentBookings, setRecentBookings] = useState<any[]>([]);
   const [topPros, setTopPros]           = useState<any[]>(initialTopPros);
   const [prosLoading, setProsLoading]   = useState(initialTopPros.length === 0);
@@ -133,15 +116,6 @@ export default function LandingPage({
         .catch(() => {});
     }
   }, [session]);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    router.push(searchQuery.trim() ? `/browse?q=${encodeURIComponent(searchQuery.trim())}` : '/browse');
-  };
-
-  const handleCategoryRequest = (slug: string) => {
-    router.push(`/requests/new?category=${slug}`);
-  };
 
   // Hero rating badge: the mean of every visible review on the platform,
   // computed server-side (app/page.tsx). Null when there isn't enough real
@@ -185,78 +159,8 @@ export default function LandingPage({
         </div>
       </nav>
 
-      {/* ── 1. Hero ── one job: search. No photo — the service cards that
-          follow are the imagery. */}
-      <section className="bg-canvas">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 pb-8 md:pt-16 md:pb-14 md:text-center"
-        >
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.1] text-balance text-ink">
-            {t.hero.headline}{' '}
-            <span className="block md:inline text-brand">{t.hero.headlineHighlight}</span>
-          </h1>
-
-          <p className="text-base md:text-lg text-ink-sub leading-relaxed text-balance max-w-xl md:mx-auto mt-3 mb-6 md:mt-5 md:mb-8">
-            <span className="md:hidden">{t.hero.subheadlineShort}</span>
-            <span className="hidden md:inline">{t.hero.subheadline}</span>
-          </p>
-
-          {/* Search — the page's single primary CTA */}
-          <form
-            onSubmit={handleSearch}
-            className="flex items-center gap-3 bg-card border border-border focus-within:border-brand rounded-panel p-2 pl-4 md:pl-6 max-w-[38.75rem] md:mx-auto transition-colors duration-150"
-          >
-            <Search className="w-5 h-5 text-ink-sub shrink-0" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder={t.hero.searchPlaceholder}
-              aria-label={t.hero.searchPlaceholder}
-              className="flex-1 min-w-0 bg-transparent text-ink placeholder:text-ink-sub outline-none text-base"
-            />
-            <button
-              type="submit"
-              aria-label={t.hero.search}
-              className="shrink-0 h-11 w-11 md:h-12 md:w-auto md:px-6 flex items-center justify-center rounded-card bg-brand hover:bg-brand-dark text-white font-semibold transition-colors duration-150"
-            >
-              <ArrowRight className="w-5 h-5 md:hidden" />
-              <span className="hidden md:inline">{t.hero.search}</span>
-            </button>
-          </form>
-
-          {/* Other ways in (md+). On phones, Find Pros is in the tab bar and the
-              other two follow the service grid. */}
-          <div className="hidden md:flex justify-center gap-8 mt-6">
-            {[
-              { href: '/browse',                label: t.heroCard.findAProTitle },
-              { href: '/requests/new',          label: t.heroCard.postRequestTitle },
-              { href: '/requests/new?urgent=1', label: t.heroCard.urgentTitle },
-            ].map(({ href, label }) => (
-              <Link key={href} href={href} className="group flex items-center gap-1.5 text-sm font-semibold text-brand hover:text-brand-dark transition-colors duration-150">
-                {label}
-                <ArrowRight className="w-4 h-4 transition-transform duration-150 group-hover:translate-x-0.5" />
-              </Link>
-            ))}
-          </div>
-
-          {/* Social proof — real average rating, initials of real recent
-              reviewers. Only rendered with real data. */}
-          {ratingStat && (
-            <div className="hidden md:flex items-center justify-center gap-3 mt-6">
-              {heroFaces.length > 0 && <AvatarStack people={heroFaces} size="sm" />}
-              <p className="flex items-center gap-1 text-sm text-ink-sub">
-                <Star className="w-4 h-4 text-caution fill-caution" />
-                <span className="text-ink font-semibold">{ratingStat.avg.toFixed(1)}</span>
-                <span>· {ratingStat.count} {t.meetPros.reviews}</span>
-              </p>
-            </div>
-          )}
-        </motion.div>
-      </section>
+      {/* ── 1. Hero ── */}
+      <HomeHero ratingStat={ratingStat} faces={heroFaces} />
 
       {/* ── Recent Bookings (logged-in only) ── */}
       {session && recentBookings.length > 0 && (
@@ -309,49 +213,12 @@ export default function LandingPage({
         </section>
       )}
 
-      {/* ── 2. Services + trust ──
-          One data row, one element per service: a bare photo tile in two
-          columns on phones, a white card in three columns from md up. */}
+      {/* ── 2. Services + trust ── */}
       <section className="bg-canvas pb-10 md:pb-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <h2 className="sr-only">{t.services.label}</h2>
 
-          <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 md:grid-cols-3 md:gap-6">
-            {SERVICE_CARDS.map((c, idx) => {
-              const card = t.serviceCards[c.cardKey];
-              return (
-                <motion.button
-                  key={c.slug}
-                  type="button"
-                  onClick={() => handleCategoryRequest(c.slug)}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  transition={{ delay: (idx % 3) * 0.08 }}
-                  viewport={{ once: true }}
-                  className="group min-w-0 text-left flex flex-col rounded-card md:rounded-panel md:overflow-hidden md:bg-card md:hover:shadow-elevated transition-shadow duration-250"
-                >
-                  <div className="w-full aspect-[5/4] overflow-hidden rounded-card md:rounded-none bg-surface-alt">
-                    <img
-                      src={`/images/services/${c.cardKey}.jpg`}
-                      alt=""
-                      width={453}
-                      height={362}
-                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-400"
-                    />
-                  </div>
-
-                  <div className="w-full flex flex-1 flex-col pt-2.5 md:p-5 md:pb-6">
-                    <p className="text-base lg:text-lg font-semibold leading-tight text-ink">{card.title}</p>
-                    <p className="hidden md:block text-sm text-ink-sub mt-1.5 mb-1">{card.desc}</p>
-                    <div className="flex items-center justify-between gap-2 mt-1 md:mt-auto text-ink-sub md:text-brand">
-                      <span className="text-sm md:font-medium">{t.services.priceFrom} €{c.priceFrom}</span>
-                      <ArrowUpRight className="hidden md:block w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </div>
-                  </div>
-                </motion.button>
-              );
-            })}
-          </div>
+          <ServiceGrid />
 
           {/* Phones only — md+ has these links in the hero */}
           <div className="grid grid-cols-2 gap-3.5 mt-9 md:hidden">
