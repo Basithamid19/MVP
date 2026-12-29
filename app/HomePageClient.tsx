@@ -23,29 +23,6 @@ import { useTranslation } from '@/lib/i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import CustomerMenuDrawer from '@/components/CustomerMenuDrawer';
 
-/* ─── Imagery ───────────────────────────────────────────────────────────────
- * Every photo on this page is unique — a repeated stock image is the fastest
- * way to look like a template. `u()` builds a consistently-cropped Unsplash
- * URL; `fallbackPhoto()` is the onError escape hatch (stable per-seed picsum)
- * so a card/hero is never blank if a remote photo disappears.
- *
- * NOTE: images.unsplash.com is deliberately NOT in next.config.ts
- * remotePatterns, so these stay plain <img> with explicit width/height +
- * lazy loading rather than next/image (which would 400 at runtime).
- * ────────────────────────────────────────────────────────────────────────── */
-const u = (id: string, w = 600) =>
-  `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
-
-const fallbackPhoto = (seed: string, w: number, h: number) =>
-  `https://picsum.photos/seed/${seed}/${w}/${h}`;
-
-const onPhotoError = (seed: string, w: number, h: number) =>
-  (e: React.SyntheticEvent<HTMLImageElement>) => {
-    const img = e.currentTarget;
-    const fb = fallbackPhoto(seed, w, h);
-    if (img.src !== fb) img.src = fb;
-  };
-
 /* Real customer reviews and the real platform rating are fetched by the RSC
  * wrapper (app/page.tsx) — visible reviews only, first names only. There are
  * no hard-coded testimonials or fallback ratings on this page: with too little
@@ -255,20 +232,6 @@ export default function LandingPage({
 
       {/* ── 3. How It Works ── */}
       <HowItWorks />
-
-      {/* Photo break */}
-      <div className="relative w-full aspect-[3/2] sm:aspect-[16/5] overflow-hidden bg-surface-alt">
-        <img
-          src={u('photo-1621905251189-08b45d6a269e', 1400)}
-          alt="A professional finishing a job in Vilnius"
-          width={1400}
-          height={437}
-          loading="lazy"
-          onError={onPhotoError('aladdin-photo-break', 1400, 437)}
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent" />
-      </div>
 
       {/* ── 4. Top Rated Professionals ── */}
       <section className="py-8 lg:py-24 bg-canvas overflow-hidden">
