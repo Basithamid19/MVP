@@ -129,10 +129,17 @@ function Slideshow({ steps }: { steps: Step[] }) {
   }, []);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setPlaying(false);
     const el = track.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.6 });
+    // No autoplay under reduced motion; the play button still works.
+    let holdAutoplay = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const io = new IntersectionObserver(([e]) => {
+      if (holdAutoplay) {
+        holdAutoplay = false;
+        setPlaying(false);
+      }
+      setInView(e.isIntersecting);
+    }, { threshold: 0.6 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
