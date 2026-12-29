@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
  * three previews feed both layouts: a grid from lg up, a slideshow below it.
  * Names, the rating and the other quotes are illustrative and the section says
  * so (exampleNote) — keep that line while it shows invented people.
+ * Sizes are in rem, not px: text scales with the visitor's browser font size,
+ * and the frames around it have to scale too or it gets clipped.
  * ────────────────────────────────────────────────────────────────────────── */
 
 const SLIDE_MS = 5000;
@@ -22,7 +24,7 @@ const GLOW = 'bg-[radial-gradient(ellipse_at_top_left,rgb(255_255_255/0.2),trans
 function DescribePreview() {
   const { howItWorks: h, wizard: w } = useTranslation();
   return (
-    <div className="w-full lg:max-w-[300px] rounded-card bg-card text-ink p-4 xl:p-5 shadow-elevated">
+    <div className="w-full lg:max-w-[18.75rem] rounded-card bg-card text-ink p-4 xl:p-5 shadow-elevated">
       <p className="text-xs font-semibold mb-2">{w.descLabel}</p>
       <p className="rounded-input border border-brand px-3 py-2.5 text-sm leading-snug">
         {h.exampleDesc}
@@ -35,10 +37,10 @@ function DescribePreview() {
         </span>
       </div>
       <p className="text-xs font-semibold mb-2">{w.timeLabel}</p>
-      <div className="grid grid-cols-3 gap-1.5 text-xs text-center">
-        <span className="py-2 rounded-input bg-brand text-white font-medium">{w.timeMorning}</span>
-        <span className="py-2 rounded-input bg-canvas text-ink-sub">{w.timeAfternoon}</span>
-        <span className="py-2 rounded-input bg-canvas text-ink-sub">{w.timeEvening}</span>
+      <div className="flex flex-wrap gap-1.5 text-xs text-center">
+        <span className="flex-1 px-1.5 py-2 rounded-input bg-brand text-white font-medium">{w.timeMorning}</span>
+        <span className="flex-1 px-1.5 py-2 rounded-input bg-canvas text-ink-sub">{w.timeAfternoon}</span>
+        <span className="flex-1 px-1.5 py-2 rounded-input bg-canvas text-ink-sub">{w.timeEvening}</span>
       </div>
     </div>
   );
@@ -60,15 +62,15 @@ function OtherQuote({ price, who, time }: { price: number; who: string; time: st
 function QuotesPreview() {
   const h = useTranslation().howItWorks;
   return (
-    <div className="w-full lg:max-w-[342px] grid gap-2.5 text-ink">
+    <div className="w-full lg:max-w-[21.5rem] grid grid-cols-[minmax(0,1fr)] gap-2.5 text-ink">
       <OtherQuote price={95} who="Elena M." time={h.aboutOneHour} />
-      <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1.5 p-4 xl:p-5 rounded-card bg-card shadow-elevated">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 p-4 xl:p-5 rounded-card bg-card shadow-elevated">
         <div className="flex items-center gap-3">
           <img src="/images/home/example-pro.jpg" alt="" width={36} height={36} loading="lazy" className="w-9 h-9 rounded-full object-cover" />
           <p className={cn(displayFont.className, 'text-3xl font-semibold tracking-[-0.04em] leading-none')}>{eur(EXAMPLE.price)}</p>
         </div>
         <span className="xl:row-span-2 px-4 py-2.5 rounded-input bg-brand text-white text-sm font-semibold">{h.accept}</span>
-        <p className="col-span-2 xl:col-span-1 flex items-center gap-1 text-xs xl:text-[13px] whitespace-nowrap">
+        <p className="col-span-2 xl:col-span-1 flex flex-wrap items-center gap-1 text-xs">
           Marco R. · <Star className="w-3.5 h-3.5 text-brand fill-brand" /> 4.9 · {h.aboutOneHour}
         </p>
       </div>
@@ -80,7 +82,7 @@ function QuotesPreview() {
 function BookedPreview() {
   const { howItWorks: h, trustPanel: p } = useTranslation();
   return (
-    <div className="w-full lg:max-w-[300px] rounded-card bg-card text-ink p-4 xl:p-5 shadow-float">
+    <div className="w-full lg:max-w-[18.75rem] rounded-card bg-card text-ink p-4 xl:p-5 shadow-float">
       <div className="flex items-center gap-3 pb-4 mb-2 border-b border-border">
         <span className="w-9 h-9 rounded-full bg-brand text-white flex items-center justify-center shrink-0">
           <Check className="w-4 h-4" />
@@ -181,7 +183,7 @@ function Slideshow({ steps }: { steps: Step[] }) {
           return (
             <div
               key={title}
-              className={cn('relative isolate overflow-hidden shrink-0 snap-start w-[calc(100%-3.5rem)] max-w-[360px] min-h-[484px] flex flex-col rounded-panel px-5 py-7', TILES[i])}
+              className={cn('relative isolate overflow-hidden shrink-0 snap-start w-[calc(100%-3.5rem)] max-w-[22.5rem] min-h-[30.25rem] flex flex-col rounded-panel px-5 py-7', TILES[i])}
             >
               {dark && <div aria-hidden="true" className={cn('absolute inset-0 -z-10', GLOW)} />}
               <h3 className={cn(displayFont.className, 'text-[1.75rem] font-semibold tracking-[-0.035em] leading-tight', dark ? 'text-white' : 'text-ink')}>{title}</h3>
@@ -233,10 +235,10 @@ export default function HowItWorks() {
   const steps: Step[] = [h.step1, h.step2, h.step3];
 
   return (
-    <section className={cn(bodyFont.className, 'bg-canvas py-10 lg:pt-4 lg:pb-16')}>
+    <section className={cn(bodyFont.className, 'bg-canvas py-10 lg:px-4 lg:pt-4 lg:pb-16')}>
       {/* lg+: framed panel, slightly wider than the page column so its content
           still lines up with the sections above and below. */}
-      <div className="lg:mx-4 min-[1472px]:mx-auto max-w-[1440px] lg:py-20 lg:rounded-hero lg:border lg:border-border lg:shadow-card">
+      <div className="mx-auto max-w-[90rem] lg:py-20 lg:rounded-hero lg:border lg:border-border lg:shadow-card">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
           <h2 className={cn(displayFont.className, 'text-4xl lg:text-5xl font-semibold tracking-[-0.04em] [word-spacing:0.07em] leading-[1.06] text-ink')}>{h.title}</h2>
           <Link
@@ -249,12 +251,12 @@ export default function HowItWorks() {
 
         <Slideshow steps={steps} />
 
-        <ol className="hidden lg:grid grid-cols-3 gap-6 max-w-7xl mx-auto px-8 mt-12">
+        <ol className="hidden lg:grid grid-cols-3 gap-x-6 max-w-7xl mx-auto px-8 mt-12">
           {steps.map(({ title, desc }, i) => {
             const Preview = PREVIEWS[i];
             return (
-              <li key={title} className="min-w-0">
-                <div aria-hidden="true" className={cn('relative isolate overflow-hidden h-[344px] p-4 flex items-center justify-center rounded-panel', TILES[i])}>
+              <li key={title} className="min-w-0 grid row-span-2 grid-rows-subgrid">
+                <div aria-hidden="true" className={cn('relative isolate overflow-hidden h-full min-h-[21.5rem] px-4 py-8 flex items-center justify-center rounded-panel', TILES[i])}>
                   {i === steps.length - 1 && <div className={cn('absolute inset-0 -z-10', GLOW)} />}
                   <Preview />
                 </div>

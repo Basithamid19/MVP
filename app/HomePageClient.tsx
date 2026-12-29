@@ -207,7 +207,7 @@ export default function LandingPage({
           {/* Search — the page's single primary CTA */}
           <form
             onSubmit={handleSearch}
-            className="flex items-center gap-3 bg-card border border-border focus-within:border-brand rounded-panel p-2 pl-4 md:pl-6 max-w-[620px] md:mx-auto transition-colors duration-150"
+            className="flex items-center gap-3 bg-card border border-border focus-within:border-brand rounded-panel p-2 pl-4 md:pl-6 max-w-[38.75rem] md:mx-auto transition-colors duration-150"
           >
             <Search className="w-5 h-5 text-ink-sub shrink-0" />
             <input

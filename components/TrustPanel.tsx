@@ -38,7 +38,7 @@ export default function TrustPanel() {
       viewport={{ once: true }}
       className={cn(
         bodyFont.className,
-        'relative isolate overflow-hidden hidden md:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,472px)]',
+        'relative isolate overflow-hidden hidden md:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,26.25rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,29.5rem)]',
         'gap-12 xl:gap-20 items-center mt-16 p-10 xl:p-16 rounded-panel bg-brand-deep text-white shadow-elevated',
       )}
     >
@@ -54,7 +54,7 @@ export default function TrustPanel() {
           <span className="block">{p.title1}</span>
           <span className="block">{p.title2}</span>
         </h2>
-        <p className="text-base xl:text-lg leading-relaxed text-white/80 max-w-[510px] mt-5">{p.desc}</p>
+        <p className="text-base xl:text-lg leading-relaxed text-white/80 max-w-[32rem] mt-5">{p.desc}</p>
 
         <ul className="grid gap-7 mt-10 pt-9 border-t border-white/15">
           {points.map(({ Icon, title, desc }) => (
@@ -92,7 +92,7 @@ export default function TrustPanel() {
             const last = idx === steps.length - 1;
             return (
               <li key={title} className={cn('relative flex gap-3.5 px-2.5 py-2.5', last && 'rounded-input bg-canvas')}>
-                {!last && <span aria-hidden="true" className="absolute left-[21px] top-[38px] bottom-0 w-px bg-brand/40" />}
+                {!last && <span aria-hidden="true" className="absolute left-[1.34rem] top-[2.375rem] bottom-0 w-px bg-brand/40" />}
                 <span
                   aria-hidden="true"
                   className={cn(
