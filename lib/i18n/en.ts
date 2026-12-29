@@ -17,8 +17,6 @@ export const en: Dictionary = {
     eyebrow: 'Trusted local pros in Vilnius',
     headline: 'Your home, handled.',
     headlineHighlight: 'Properly.',
-    subheadline: 'ID-verified pros, upfront quotes, and you\'re charged only after the job is confirmed complete.',
-    subheadlineShort: 'ID-verified pros. Charged only after the job is confirmed complete.',
     searchPlaceholder: 'What do you need help with?',
     search: 'Search',
     popular: 'Popular:',

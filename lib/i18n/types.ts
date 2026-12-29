@@ -19,8 +19,6 @@ export interface Dictionary {
     eyebrow: string;
     headline: string;
     headlineHighlight: string;
-    subheadline: string;
-    subheadlineShort: string;
     searchPlaceholder: string;
     search: string;
     popular: string;

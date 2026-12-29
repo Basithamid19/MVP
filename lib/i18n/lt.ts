@@ -17,8 +17,6 @@ export const lt: Dictionary = {
     eyebrow: 'Patikimi vietiniai meistrai Vilniuje',
     headline: 'Jūsų namai — mūsų rūpestis.',
     headlineHighlight: 'Visada patikimai.',
-    subheadline: 'Tapatybę patvirtinę meistrai, aiški kaina iš anksto, o mokėjimas nuskaičiuojamas tik patvirtinus, kad darbas atliktas.',
-    subheadlineShort: 'Tapatybę patvirtinę meistrai. Mokestis nuskaičiuojamas tik patvirtinus, kad darbas atliktas.',
     searchPlaceholder: 'Kokios pagalbos reikia?',
     search: 'Ieškoti',
     popular: 'Populiaru:',

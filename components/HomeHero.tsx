@@ -45,11 +45,6 @@ export default function HomeHero({
           <em className="text-brand-deep">{t.hero.headlineHighlight}</em>
         </h1>
 
-        <p className="max-w-[22rem] md:mx-auto mt-4 md:mt-6 text-base md:text-lg leading-relaxed text-balance text-ink-sub">
-          <span className="md:hidden">{t.hero.subheadlineShort}</span>
-          <span className="hidden md:inline">{t.hero.subheadline}</span>
-        </p>
-
         <form
           onSubmit={onSearch}
           className="flex items-center gap-3 max-w-[37rem] md:mx-auto mt-7 md:mt-10 p-1.5 pl-5 md:p-2 md:pl-7 rounded-full bg-card border border-border shadow-card focus-within:border-brand transition-colors duration-150"
