@@ -9,12 +9,13 @@ import { useSession } from 'next-auth/react';
 import {
   Search, Star, ShieldCheck,
   ArrowRight, ArrowUpRight, Clock,
-  ChevronRight, CheckCircle2, Users, FileText,
-  BadgeCheck, Shield, CreditCard, Tag, UserCheck,
+  ChevronRight, Users,
+  Shield, CreditCard, Tag, UserCheck, Check,
   Wrench, Hammer, ScrollText, BellRing,
 } from 'lucide-react';
 import { buttonVariants, Avatar, AvatarStack } from '@/components/ui';
 import { avatarUrl } from '@/lib/avatar';
+import { CUSTOMER_FEE_RATE, feeBreakdown } from '@/lib/fees';
 import { AladdinIcon, BroomIcon, ElectricianIcon } from '@/components/icons';
 import { useTranslation } from '@/lib/i18n';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -77,6 +78,101 @@ export interface HomeReview {
 export interface HomeRatingStat {
   avg:   number;
   count: number;
+}
+
+/* ─── Trust panel (md+) ─────────────────────────────────────────────────────
+ * Shows the payment lifecycle on one worked example instead of claiming trust.
+ * Amounts come from lib/fees.ts — the same maths the payment code charges —
+ * and every step mirrors lib/booking-lifecycle.ts. Keep the hold note: the
+ * hold IS captured on a late cancellation or customer no-show.
+ * ────────────────────────────────────────────────────────────────────────── */
+const EXAMPLE = feeBreakdown(80);
+const FEE_PERCENT = Math.round(CUSTOMER_FEE_RATE * 100);
+const eur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
+
+function TrustPanel() {
+  const t = useTranslation();
+  const p = t.trustPanel;
+  const points = [
+    { Icon: UserCheck, ...p.verified },
+    { Icon: Tag,       ...p.pricing },
+    { Icon: Shield,    ...p.dispute },
+  ];
+  const steps = [
+    { ...p.stepBook, amount: eur(EXAMPLE.holdAmount),    note: p.held },
+    { ...p.stepJob,  amount: eur(0),                     note: p.charged },
+    { ...p.stepDone, amount: eur(EXAMPLE.customerTotal), note: p.charged },
+  ];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+      viewport={{ once: true }}
+      className="hidden md:grid lg:grid-cols-[1fr_minmax(0,464px)] gap-12 xl:gap-20 items-center mt-16 p-10 xl:p-16 rounded-hero bg-brand-dark text-white"
+    >
+      <div>
+        <h2 className="text-4xl xl:text-5xl font-semibold tracking-tight leading-[1.12]">
+          <span className="block">{p.title1}</span>
+          <span className="block">{p.title2}</span>
+        </h2>
+        <p className="text-base leading-relaxed text-white/80 text-pretty max-w-md mt-4">{p.desc}</p>
+
+        <ul className="grid gap-5 mt-10">
+          {points.map(({ Icon, title, desc }) => (
+            <li key={title} className="flex gap-4">
+              <Icon className="w-5 h-5 mt-0.5 shrink-0 text-white/70" strokeWidth={1.75} />
+              <div>
+                <p className="text-base font-semibold leading-snug">{title}</p>
+                <p className="text-sm leading-relaxed text-white/80">{desc}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="bg-card text-ink rounded-panel p-7">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-xs text-ink-sub">{p.exampleLabel}</p>
+            <p className="text-lg font-semibold tracking-tight">{p.exampleTitle}</p>
+          </div>
+          <img src="/images/services/plumbing.jpg" alt="" width={56} height={56} loading="lazy" className="w-14 h-14 rounded-input object-cover shrink-0" />
+        </div>
+
+        <ol className="mt-6">
+          {steps.map(({ title, desc, amount, note }, idx) => {
+            const last = idx === steps.length - 1;
+            return (
+              <li key={title} className={`relative flex gap-3.5 ${last ? '' : 'pb-6'}`}>
+                {!last && <span aria-hidden="true" className="absolute left-[11px] top-6 bottom-0 w-0.5 bg-brand-muted" />}
+                <span aria-hidden="true" className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${last ? 'bg-brand' : 'bg-brand-muted text-brand'}`}>
+                  {last ? <span className="w-2.5 h-2.5 rounded-full bg-card" /> : <Check className="w-3.5 h-3.5" />}
+                </span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold leading-6">{title}</p>
+                  <p className="text-xs text-ink-sub">{desc}</p>
+                </div>
+                <div className="text-right tabular-nums shrink-0">
+                  <p className={`text-sm font-semibold leading-6 ${last ? 'text-brand' : ''}`}>{amount}</p>
+                  <p className="text-xs text-ink-sub">{note}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+
+        <dl className="mt-6 px-4 py-3 rounded-card bg-canvas text-sm text-ink-sub tabular-nums">
+          <div className="flex justify-between py-1"><dt>{p.price}</dt><dd>{eur(EXAMPLE.price)}</dd></div>
+          <div className="flex justify-between py-1"><dt>{p.fee} ({FEE_PERCENT}%)</dt><dd>{eur(EXAMPLE.fee)}</dd></div>
+          <div className="flex justify-between py-1 font-semibold text-ink"><dt>{p.total}</dt><dd>{eur(EXAMPLE.customerTotal)}</dd></div>
+        </dl>
+
+        <p className="text-xs leading-relaxed text-ink-sub mt-4">{p.holdNote} {t.trustShort.stripe}</p>
+      </div>
+    </motion.div>
+  );
 }
 
 const BOOKING_STATUS_STYLES: Record<string, string> = {
@@ -364,30 +460,26 @@ export default function LandingPage({
             </Link>
           </div>
 
-          {/* Trust points: white 2×2 card on phones, ruled 4-up row from md */}
-          <div className="grid grid-cols-2 gap-x-4 gap-y-6 mt-5 p-5 bg-card rounded-panel md:grid-cols-4 md:gap-8 md:mt-16 md:p-0 md:bg-transparent md:rounded-none">
+          {/* Trust — phones: compact 2×2 card. md+: the payment story below. */}
+          <div className="grid grid-cols-2 gap-x-4 gap-y-6 mt-5 p-5 bg-card rounded-panel md:hidden">
             {[
-              { Icon: CreditCard, title: t.trustBanner.chargeTitle,       desc: t.trustBanner.chargeDesc,   short: t.trustShort.charge },
-              { Icon: Tag,        title: t.trustBanner.pricingTitle,      desc: t.trustBanner.pricingDesc,  short: t.trustShort.pricing },
-              { Icon: UserCheck,  title: t.trustBanner.verifiedTitle,     desc: t.trustBanner.verifiedDesc, short: t.trustShort.verified },
-              { Icon: Shield,     title: t.trustShort.dispute.title,      desc: t.trustBanner.disputeDesc,  short: t.trustShort.dispute },
-            ].map(({ Icon, title, desc, short }) => (
-              <div key={title} className="min-w-0 md:border-t md:border-border md:pt-5">
-                <Icon className="w-5 h-5 text-brand mb-2.5 md:hidden" strokeWidth={1.75} />
-                <p className="text-sm md:text-base font-semibold leading-snug text-ink">
-                  <span className="md:hidden">{short.title}</span>
-                  <span className="hidden md:inline">{title}</span>
-                </p>
-                <p className="text-xs md:text-sm leading-relaxed text-ink-sub mt-0.5 md:mt-1">
-                  <span className="md:hidden">{short.desc}</span>
-                  <span className="hidden md:inline">{desc}</span>
-                </p>
+              { Icon: CreditCard, ...t.trustShort.charge },
+              { Icon: Tag,        ...t.trustShort.pricing },
+              { Icon: UserCheck,  ...t.trustShort.verified },
+              { Icon: Shield,     ...t.trustShort.dispute },
+            ].map(({ Icon, title, desc }) => (
+              <div key={title} className="min-w-0">
+                <Icon className="w-5 h-5 text-brand mb-2.5" strokeWidth={1.75} />
+                <p className="text-sm font-semibold leading-snug text-ink">{title}</p>
+                <p className="text-xs leading-relaxed text-ink-sub mt-0.5">{desc}</p>
               </div>
             ))}
-            <p className="col-span-2 border-t border-border-dim pt-4 text-xs leading-relaxed text-ink-sub md:hidden">
-              {t.trustShort.stripe}
+            <p className="col-span-2 border-t border-border-dim pt-4 text-xs leading-relaxed text-ink-sub">
+              {t.trustPanel.holdNote} {t.trustShort.stripe}
             </p>
           </div>
+
+          <TrustPanel />
         </div>
       </section>
 
@@ -461,68 +553,7 @@ export default function LandingPage({
         <div className="absolute inset-0 bg-gradient-to-t from-ink/25 via-transparent to-transparent" />
       </div>
 
-      {/* ── 4. Built for Trust — vertical timeline, md+ only: phones get the
-          same four points in the trust card above. Every item describes a
-          mechanism that exists in the product (payments spec). */}
-      <section className="hidden md:block py-24 bg-surface-alt overflow-hidden">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-          {/* Header */}
-          <div className="text-center mb-8 sm:mb-16">
-            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-ink mb-3">
-              {t.trustBanner.builtForTrustTitle}
-            </h2>
-            <p className="text-ink-sub text-sm sm:text-base max-w-xl mx-auto mb-6">
-              {t.trustBanner.builtForTrustSubtitle}
-            </p>
-          </div>
-
-          {/* Vertical timeline */}
-          <div className="max-w-lg mx-auto">
-            {[
-              { icon: CheckCircle2, title: t.trustBanner.chargeTitle,   desc: t.trustBanner.chargeDescLong   },
-              { icon: FileText,     title: t.trustBanner.pricingTitle,  desc: t.trustBanner.pricingDescLong  },
-              { icon: BadgeCheck,   title: t.trustBanner.verifiedTitle, desc: t.trustBanner.verifiedDescLong },
-              { icon: Shield,       title: t.trustBanner.disputeTitle,  desc: t.trustBanner.disputeDescLong  },
-            ].map(({ icon: Icon, title, desc }, idx, arr) => (
-              <motion.div
-                key={title}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.12 }}
-                viewport={{ once: true }}
-                className="relative grid grid-cols-[auto_1fr] gap-x-4 sm:gap-x-6"
-              >
-                <div className="flex flex-col items-center">
-                  <div className="w-12 h-12 bg-brand rounded-card flex items-center justify-center shrink-0">
-                    <Icon className="w-6 h-6 text-white" />
-                  </div>
-                  {idx < arr.length - 1 && (
-                    <div className="w-0.5 flex-1 bg-brand-muted my-2" />
-                  )}
-                </div>
-                <div className={idx < arr.length - 1 ? 'pb-6' : ''}>
-                  <h3 className="text-base sm:text-lg font-bold text-ink mt-1 sm:mt-2 mb-1">{title}</h3>
-                  <p className="text-ink-sub text-sm leading-relaxed">{desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* CTA */}
-          <div className="text-center mt-8 sm:mt-14">
-            <Link
-              href="/browse"
-              className={buttonVariants({ variant: 'primary', size: 'xl' })}
-            >
-              {t.trustBanner.findAPro} <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-
-        </div>
-      </section>
-
-      {/* ── 5. Top Rated Professionals ── */}
+      {/* ── 4. Top Rated Professionals ── */}
       <section className="py-8 lg:py-24 bg-canvas overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-5 lg:mb-12 flex items-end justify-between">
           <div>
@@ -654,7 +685,7 @@ export default function LandingPage({
         </div>
       </section>
 
-      {/* ── 6. Testimonials ──
+      {/* ── 5. Testimonials ──
           Real, visible customer reviews only (app/page.tsx). The section is
           omitted entirely until there are enough of them.
           One card design: horizontal snap-scroll on mobile, 3-up grid on desktop. */}
@@ -711,7 +742,7 @@ export default function LandingPage({
         </section>
       )}
 
-      {/* ── 7. Footer — one tree, responsive columns ── */}
+      {/* ── 6. Footer — one tree, responsive columns ── */}
       <footer className="bg-canvas border-t border-border-dim">
         <div className="max-w-7xl mx-auto px-6 lg:px-8 pt-10 pb-8 md:py-20">
 

@@ -284,23 +284,30 @@ export interface Dictionary {
     stripe: string;
   };
 
+  // Payment story panel (md+)
+  trustPanel: {
+    title1: string;
+    title2: string;
+    desc: string;
+    verified: { title: string; desc: string };
+    pricing: { title: string; desc: string };
+    dispute: { title: string; desc: string };
+    exampleLabel: string;
+    exampleTitle: string;
+    stepBook: { title: string; desc: string };
+    stepJob: { title: string; desc: string };
+    stepDone: { title: string; desc: string };
+    held: string;
+    charged: string;
+    price: string;
+    fee: string;
+    total: string;
+    holdNote: string;
+  };
+
   // Trust banner (carousel + Built for Trust section)
   trustBanner: {
-    chargeTitle: string;
-    chargeDesc: string;
-    chargeDescLong: string;
-    pricingTitle: string;
-    pricingDesc: string;
-    pricingDescLong: string;
     verifiedTitle: string;
-    verifiedDesc: string;
-    verifiedDescLong: string;
-    disputeTitle: string;
-    disputeDesc: string;
-    disputeDescLong: string;
-    builtForTrustTitle: string;
-    builtForTrustSubtitle: string;
-    findAPro: string;
   };
 
   // Browse page
