@@ -11,6 +11,7 @@ import { Button, EmptyState, Modal, Skeleton, SkeletonCard } from '@/components/
 import { useTranslation } from '@/lib/i18n';
 import type { Dictionary } from '@/lib/i18n';
 import { fetchJsonOr } from '@/lib/fetch-retry';
+import { searchProviders } from '@/lib/provider-search';
 
 /** Category filters — values are the real seeded slugs. */
 function categoryOptions(t: Dictionary) {
@@ -90,7 +91,8 @@ function BrowseContent({ initialProviders }: { initialProviders: any[] }) {
   // Otherwise the effect below refetches once for the correct slug.
   const [providers,     setProviders]     = useState<any[]>(initialProviders);
   const [category,      setCategory]      = useState(initialCategory);
-  const [search,        setSearch]        = useState('');
+  // Prefilled from the homepage search (/browse?q=…).
+  const [search,        setSearch]        = useState(searchParams.get('q') ?? '');
   const [sortBy,        setSortBy]        = useState('top_rated');
   const [showFilters,   setShowFilters]   = useState(false);
   // Track whether the current provider list matches the current category —
@@ -115,12 +117,7 @@ function BrowseContent({ initialProviders }: { initialProviders: any[] }) {
     return () => { cancelled = true; };
   }, [category, loadedCategory]);
 
-  const filtered = search.trim()
-    ? providers.filter(p =>
-        p.user?.name?.toLowerCase().includes(search.toLowerCase()) ||
-        p.categories?.[0]?.name?.toLowerCase().includes(search.toLowerCase())
-      )
-    : providers;
+  const filtered = searchProviders(providers, search);
 
   const sorted = [...filtered].sort((a, b) => {
     switch (sortBy) {
