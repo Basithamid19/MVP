@@ -40,7 +40,7 @@ export default function HomeHero({
   return (
     <section className={cn(bodyFont.className, 'bg-canvas')}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-9 md:pt-24 md:pb-20 lg:pt-[clamp(1.5rem,5vh,6rem)] lg:pb-[clamp(1.25rem,4vh,5rem)] md:text-center">
-        <h1 className={cn(serif.className, 'max-w-3xl md:mx-auto text-[2.75rem] md:text-6xl lg:text-[clamp(3rem,6.6vh,4.5rem)] font-medium tracking-[-0.025em] leading-[1.06] text-balance text-ink')}>
+        <h1 className={cn(serif.className, 'max-w-3xl lg:max-w-none md:mx-auto text-[2.75rem] md:text-6xl lg:text-[3.5rem] font-medium tracking-[-0.025em] leading-[1.06] text-balance text-ink')}>
           {t.hero.headline}{' '}
           <em className="text-brand-deep">{t.hero.headlineHighlight}</em>
         </h1>

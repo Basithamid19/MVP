@@ -200,13 +200,6 @@
   }
 }
 
-/* Laptop-height windows: drop secondary copy so the whole service grid shows. */
-@media (min-width: 64rem) and (max-height: 54rem) {
-  .desktop-compact .short-screen-hide {
-    display: none;
-  }
-}
-
 /* ─────────────────────────────────────────────────────────────────────────────
    Utilities — project-specific helpers (v4 @utility form so they compose
    with variants like sm: and hover:)
