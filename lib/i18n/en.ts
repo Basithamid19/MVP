@@ -105,10 +105,10 @@ export const en: Dictionary = {
   topPros: {
     title: 'Top-rated in',
     accent: 'Vilnius.',
-    subtitle: 'Every pro is ID-verified and ranked by customer reviews and completed jobs.',
+    subtitle: 'Every specialist is ID-verified and ranked by completed jobs and verified homeowner feedback.',
     viewAllCount: 'View all {n} pros',
-    directory: 'Explore the full directory',
-    hint: 'Select a pro to preview',
+    directory: 'Explore full directory',
+    hint: 'Select a specialist to preview',
     rating: 'Rating',
     noRating: 'New',
     completed: 'Completed',
@@ -121,6 +121,11 @@ export const en: Dictionary = {
     fullProfile: 'Full profile',
     preview: 'Quick view: {name}',
     close: 'Close',
+    label: 'Meet our pros',
+    columns: 'Response · Record · Rate',
+    respondsHours: '~{n} hr',
+    respondsMinutes: '~{n} min',
+    showing: 'Showing {shown} of {total} verified specialists across Vilnius',
   },
 
   closing: {

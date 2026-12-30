@@ -128,6 +128,11 @@ export interface Dictionary {
     fullProfile: string;
     preview: string;
     close: string;
+    label: string;
+    columns: string;
+    respondsHours: string;
+    respondsMinutes: string;
+    showing: string;
   };
 
   closing: {

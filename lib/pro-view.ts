@@ -21,11 +21,15 @@ export interface ProView {
   trade: string;
   area: string;
   bio: string | null;
+  /** What they offer, from their own service names. */
+  specialty: string | null;
+  /** The pro's own estimate; nothing measures it. */
+  response: string | null;
   rating: string | null;
   reviewCount: number;
   jobs: string;
   rate: string | null;
-  quote: { text: string; name: string } | null;
+  quote: { text: string; name: string; area?: string } | null;
   profileHref: string;
   requestHref: string;
 }
@@ -40,6 +44,9 @@ export function toProView(p: any, t: Dictionary): ProView {
   const cheapest = priced.length ? priced.reduce((a, b) => (Number(b.price) < Number(a.price) ? b : a)) : null;
   const slugs = ((p.categories ?? []) as any[]).map(c => c.slug).join(',');
 
+  const services = ((p.offerings ?? []) as any[]).map(o => (o?.name ?? '').trim()).filter(Boolean);
+  const response = String(p.responseTime ?? '').match(/(\d+)\s*(h|min)/i);
+
   return {
     id: p.id,
     name: rawName.charAt(0).toUpperCase() + rawName.slice(1),
@@ -48,6 +55,10 @@ export function toProView(p: any, t: Dictionary): ProView {
     trade: (key && t.categories[key]) || cat?.name || t.providerProfile.professionalFallback,
     area: (p.serviceArea ?? '').split(',')[0].trim() || 'Vilnius',
     bio: (p.bio ?? '').trim() || null,
+    specialty: services.length ? services.slice(0, 2).join(' & ') : null,
+    response: response
+      ? (response[2].toLowerCase() === 'h' ? t.topPros.respondsHours : t.topPros.respondsMinutes).replace('{n}', response[1])
+      : null,
     rating: reviewCount > 0 && typeof p.ratingAvg === 'number' ? p.ratingAvg.toFixed(1) : null,
     reviewCount,
     jobs: (jobs === 1 ? t.topPros.jobsOne : t.topPros.jobsMany).replace('{n}', String(jobs)),

@@ -12,3 +12,6 @@ export const nameFont = Source_Serif_4({ subsets: ['latin', 'latin-ext'], style:
 /** Fraunces draws the macron of ū over the following letter ("Jūsų" is
  *  unreadable), so Lithuanian headings use Source Serif 4 instead. */
 export const serifFont = (locale: string) => (locale === 'lt' ? nameFont : fraunces);
+
+/** Fraunces for a name or quote, unless it contains the letter Fraunces breaks. */
+export const serifForText = (text: string) => (/[ūŪ]/.test(text) ? nameFont : fraunces);

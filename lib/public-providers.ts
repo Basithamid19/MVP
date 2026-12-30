@@ -30,7 +30,7 @@ export const PUBLIC_PROVIDER_SELECT = {
   responseTime: true,
   user: { select: { id: true, name: true, image: true } },
   categories: { select: { id: true, name: true, slug: true } },
-  offerings: { select: { price: true, priceType: true } },
+  offerings: { select: { name: true, price: true, priceType: true } },
   ...VISIBLE_REVIEW_COUNT,
 } as const;
 

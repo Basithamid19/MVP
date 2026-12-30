@@ -105,10 +105,10 @@ export const lt: Dictionary = {
   topPros: {
     title: 'Geriausiai įvertinti',
     accent: 'Vilniuje.',
-    subtitle: 'Visų meistrų tapatybė patvirtinta. Rikiuojame pagal klientų atsiliepimus ir atliktus darbus.',
+    subtitle: 'Visų specialistų tapatybė patvirtinta, o rikiuojame juos pagal atliktus darbus ir patikrintus klientų atsiliepimus.',
     viewAllCount: 'Visi meistrai ({n})',
-    directory: 'Visas meistrų sąrašas',
-    hint: 'Pasirinkite meistrą peržiūrai',
+    directory: 'Visas specialistų sąrašas',
+    hint: 'Pasirinkite specialistą peržiūrai',
     rating: 'Įvertinimas',
     noRating: 'Naujas',
     completed: 'Atlikta',
@@ -121,6 +121,11 @@ export const lt: Dictionary = {
     fullProfile: 'Visas profilis',
     preview: 'Greita peržiūra: {name}',
     close: 'Uždaryti',
+    label: 'Mūsų meistrai',
+    columns: 'Atsakymas · Darbai · Kaina',
+    respondsHours: '~{n} val.',
+    respondsMinutes: '~{n} min.',
+    showing: 'Rodomi {shown} iš {total} patvirtintų specialistų Vilniuje',
   },
 
   closing: {

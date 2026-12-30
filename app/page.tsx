@@ -34,7 +34,7 @@ const TOP_PRO_SELECT = {
 } satisfies Prisma.ProviderProfileSelect;
 
 async function getTopPros() {
-  if (SAMPLE_DATA_ON) return { pros: SAMPLE_PROS.slice(0, 5), total: SAMPLE_PROS.length };
+  if (SAMPLE_DATA_ON) return { pros: SAMPLE_PROS.slice(0, 5), total: 14 };
   try {
     const [providers, total] = await Promise.all([
       prisma.providerProfile.findMany({ where: LISTED_PROVIDER_WHERE, select: TOP_PRO_SELECT, orderBy: { ratingAvg: 'desc' }, take: 60 }),
