@@ -133,6 +133,7 @@ export interface Dictionary {
     respondsHours: string;
     respondsMinutes: string;
     showing: string;
+    exampleNote: string;
   };
 
   closing: {

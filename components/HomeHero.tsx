@@ -39,15 +39,15 @@ export default function HomeHero({
 
   return (
     <section className={cn(bodyFont.className, 'bg-canvas')}>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-9 md:pt-24 md:pb-20 md:text-center">
-        <h1 className={cn(serif.className, 'max-w-3xl md:mx-auto text-[2.75rem] md:text-6xl lg:text-7xl font-medium tracking-[-0.025em] leading-[1.06] text-balance text-ink')}>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-9 md:pt-24 md:pb-20 lg:pt-[clamp(1.5rem,5vh,6rem)] lg:pb-[clamp(1.25rem,4vh,5rem)] md:text-center">
+        <h1 className={cn(serif.className, 'max-w-3xl md:mx-auto text-[2.75rem] md:text-6xl lg:text-[clamp(3rem,6.6vh,4.5rem)] font-medium tracking-[-0.025em] leading-[1.06] text-balance text-ink')}>
           {t.hero.headline}{' '}
           <em className="text-brand-deep">{t.hero.headlineHighlight}</em>
         </h1>
 
         <form
           onSubmit={onSearch}
-          className="flex items-center gap-3 max-w-[37rem] md:mx-auto mt-7 md:mt-10 p-1.5 pl-5 md:p-2 md:pl-7 rounded-full bg-card border border-border shadow-card focus-within:border-brand transition-colors duration-150"
+          className="flex items-center gap-3 max-w-[37rem] md:mx-auto mt-7 md:mt-10 lg:mt-[clamp(1.125rem,3vh,2.5rem)] p-1.5 pl-5 md:p-2 md:pl-7 rounded-full bg-card border border-border shadow-card focus-within:border-brand transition-colors duration-150"
         >
           <Search className="w-5 h-5 text-ink-sub shrink-0" strokeWidth={1.75} />
           <input

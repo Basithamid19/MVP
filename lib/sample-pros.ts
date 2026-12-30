@@ -1,6 +1,7 @@
-// Invented pros for judging the design with full data. Never served to
-// customers: `SAMPLE_DATA_ON` is false on the production deployment, whichever
-// branch it was built from. Pages that show these also print a visible notice.
+// Invented pros, used in two places. Both always say so on the page.
+//  • Homepage Top-rated: example profiles until enough listed pros have real
+//    reviews (app/page.tsx). They can't be opened or booked.
+//  • Find a pro: preview deployments only, behind `SAMPLE_DATA_ON`.
 export const SAMPLE_DATA_ON = process.env.VERCEL_ENV
   ? process.env.VERCEL_ENV === 'preview'
   : process.env.NODE_ENV === 'development' && process.env.SAMPLE_PROS === '1';

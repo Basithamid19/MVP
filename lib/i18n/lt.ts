@@ -126,6 +126,7 @@ export const lt: Dictionary = {
     respondsHours: '~{n} val.',
     respondsMinutes: '~{n} min.',
     showing: 'Rodomi {shown} iš {total} patvirtintų specialistų Vilniuje',
+    exampleNote: 'Profilių pavyzdžiai: rodomi žmonės, įvertinimai, kainos ir atsiliepimai yra iliustraciniai.',
   },
 
   closing: {

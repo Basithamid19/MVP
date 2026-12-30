@@ -25,7 +25,7 @@ export default function ServiceGrid() {
   const serif = serifFont(useLocale().locale);
 
   return (
-    <div className={cn(bodyFont.className, 'grid grid-cols-2 gap-x-3.5 gap-y-6 md:gap-6 lg:grid-cols-12')}>
+    <div className={cn(bodyFont.className, 'grid grid-cols-2 gap-x-3.5 gap-y-6 md:gap-6 lg:gap-5 lg:grid-cols-12')}>
       {SERVICES.map(({ slug, cardKey, priceFrom, span, large }) => {
         const { title, desc } = t.serviceCards[cardKey];
         return (
@@ -34,20 +34,20 @@ export default function ServiceGrid() {
             href={`/requests/new?category=${slug}`}
             className={cn('group min-w-0 flex flex-col md:rounded-panel md:overflow-hidden md:bg-card md:border md:border-border md:hover:shadow-elevated transition-shadow duration-250', span)}
           >
-            <div className={cn('w-full aspect-[4/3] overflow-hidden rounded-card md:rounded-none bg-surface-alt', large ? 'lg:aspect-auto lg:h-[18rem]' : 'lg:aspect-auto lg:h-[11rem]')}>
+            <div className={cn('w-full aspect-[4/3] overflow-hidden rounded-card md:rounded-none bg-surface-alt', large ? 'lg:aspect-auto lg:h-[clamp(8.5rem,19vh,18rem)]' : 'lg:aspect-auto lg:h-[clamp(5.5rem,10.5vh,11rem)]')}>
               <img
                 src={`/images/services/${cardKey}.jpg`}
                 alt=""
-                className={cn('w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-400', large && 'lg:object-[50%_62%]')}
+                className={cn('w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-400', large ? 'lg:object-[50%_34%]' : 'lg:object-[50%_32%]')}
               />
             </div>
 
-            <div className={cn('flex-1 flex flex-col pt-2.5 md:px-6 md:pt-5 md:pb-5', large && 'lg:flex-row lg:items-end lg:justify-between lg:gap-6 lg:px-7 lg:pt-5 lg:pb-6')}>
+            <div className={cn('flex-1 flex flex-col pt-2.5 md:px-6 md:pt-5 md:pb-5 lg:pt-4 lg:pb-4', large && 'lg:flex-row lg:items-end lg:justify-between lg:gap-6 lg:px-7 lg:pt-4 lg:pb-5')}>
               <div className="min-w-0">
                 <h3 className={cn(serif.className, 'text-lg md:text-xl font-medium tracking-[-0.01em] leading-tight text-ink', large && 'lg:text-2xl')}>{title}</h3>
-                <p className="hidden md:block mt-1 text-base leading-normal text-ink-sub">{desc}</p>
+                <p className={cn('hidden md:block mt-1 text-base leading-normal text-ink-sub', !large && 'short-screen-hide')}>{desc}</p>
               </div>
-              <div className={cn('flex items-center justify-between gap-4 mt-1 md:mt-auto md:pt-5', large && 'lg:mt-0 lg:pt-0 lg:shrink-0')}>
+              <div className={cn('flex items-center justify-between gap-4 mt-1 md:mt-auto md:pt-5 lg:pt-3', large && 'lg:mt-0 lg:pt-0 lg:shrink-0')}>
                 <span className="text-sm md:text-base text-ink-sub md:font-medium md:text-brand-deep">{t.services.priceFrom} €{priceFrom}</span>
                 <span aria-hidden="true" className="hidden md:flex w-9 h-9 rounded-full bg-canvas text-ink items-center justify-center group-hover:bg-brand-deep group-hover:text-white transition-colors duration-150">
                   <ArrowUpRight className="w-4 h-4" strokeWidth={1.75} />

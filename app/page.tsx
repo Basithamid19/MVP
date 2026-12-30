@@ -6,7 +6,7 @@ import { publicImage } from '@/lib/safe-image';
 import { isColumnError } from '@/lib/prisma-errors';
 import { LISTED_PROVIDER_WHERE, PUBLIC_PROVIDER_SELECT, compareTopRated } from '@/lib/public-providers';
 import { firstName } from '@/lib/reviews';
-import { SAMPLE_PROS, SAMPLE_DATA_ON } from '@/lib/sample-pros';
+import { SAMPLE_PROS } from '@/lib/sample-pros';
 
 // Server-rendered wrapper. Fetches the top providers, recent real reviews and
 // the real average rating on the server so the HTML streams with every
@@ -33,28 +33,30 @@ const TOP_PRO_SELECT = {
   },
 } satisfies Prisma.ProviderProfileSelect;
 
-async function getTopPros() {
-  if (SAMPLE_DATA_ON) return { pros: SAMPLE_PROS.slice(0, 5), total: 14 };
+// Real pros take over from the example profiles once this many of the five shown
+// have customer reviews; before that the section would be mostly blanks.
+const MIN_REVIEWED_PROS = 5;
+const EXAMPLES = SAMPLE_PROS.slice(0, 5);
+
+async function getTopPros(): Promise<{ pros: any[]; total: number | null; examples: boolean }> {
   try {
     const [providers, total] = await Promise.all([
       prisma.providerProfile.findMany({ where: LISTED_PROVIDER_WHERE, select: TOP_PRO_SELECT, orderBy: { ratingAvg: 'desc' }, take: 60 }),
       prisma.providerProfile.count({ where: LISTED_PROVIDER_WHERE }),
     ]);
-    const pros = providers
-      .filter(p => p.user != null)
-      .sort(compareTopRated)
-      .slice(0, 5)
-      // Reviewers are public by first name only. Legacy base64 avatars are
-      // dropped: this payload is inlined into cached HTML (lib/safe-image.ts).
-      .map(({ reviews, ...p }) => {
-        const text = reviews[0]?.comment?.trim();
-        const name = firstName(reviews[0]?.customer?.user?.name);
-        return { ...p, user: { ...p.user, image: publicImage(p.user.image) }, quote: text && name ? { text, name } : null };
-      });
-    return { pros, total };
+    const top = providers.filter(p => p.user != null).sort(compareTopRated).slice(0, 5);
+    if (top.filter(p => p._count.reviews > 0).length < MIN_REVIEWED_PROS) return { pros: EXAMPLES, total, examples: true };
+    // Reviewers are public by first name only. Legacy base64 avatars are
+    // dropped: this payload is inlined into cached HTML (lib/safe-image.ts).
+    const pros = top.map(({ reviews, ...p }) => {
+      const text = reviews[0]?.comment?.trim();
+      const name = firstName(reviews[0]?.customer?.user?.name);
+      return { ...p, user: { ...p.user, image: publicImage(p.user.image) }, quote: text && name ? { text, name } : null };
+    });
+    return { pros, total, examples: false };
   } catch (err) {
-    console.warn('[homepage] top pros fetch failed — client will retry:', err);
-    return { pros: [], total: null };
+    console.warn('[homepage] top pros fetch failed — showing examples:', err);
+    return { pros: EXAMPLES, total: null, examples: true };
   }
 }
 
@@ -155,7 +157,7 @@ export default async function Page() {
       totalPros={top.total}
       reviews={reviews}
       ratingStat={ratingStat}
-      sample={SAMPLE_DATA_ON}
+      examplePros={top.examples}
     />
   );
 }

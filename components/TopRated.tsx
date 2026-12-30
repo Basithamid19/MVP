@@ -9,9 +9,9 @@ import { useTranslation } from '@/lib/i18n';
 import { toProView, type ProView } from '@/lib/pro-view';
 import { cn } from '@/lib/utils';
 
-/* Spotlight + roster. Everything shown is stored data (lib/pro-view.ts): no
- * rating without visible reviews, no rate without a priced offering, no quote
- * without a real review. */
+/* Spotlight + roster. Real pros show stored data only (lib/pro-view.ts): no
+ * rating without visible reviews, no rate without a priced offering. Until
+ * enough have reviews, app/page.tsx passes labelled example profiles. */
 
 function TrackRecord({ pro }: { pro: ProView }) {
   const p = useTranslation().topPros;
@@ -101,7 +101,7 @@ function ProfileDrawer({ pro, onClose }: { pro: ProView | null; onClose: () => v
   );
 }
 
-export default function TopRated({ pros, total, loading }: { pros: any[]; total: number | null; loading: boolean }) {
+export default function TopRated({ pros, total, loading, examples = false }: { pros: any[]; total: number | null; loading: boolean; examples?: boolean }) {
   const t = useTranslation();
   const p = t.topPros;
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -123,7 +123,7 @@ export default function TopRated({ pros, total, loading }: { pros: any[]; total:
         <div>
           <p className="mb-1.5 text-[0.9375rem] font-medium text-brand">{p.label}</p>
           <SerifHeading title={p.title} accent={p.accent} className="lg:text-[3.3125rem]" accentClassName="font-normal" />
-          <p className="mt-4 max-w-[28rem] text-base lg:text-[1.0625rem] leading-relaxed text-ink-sub">{p.subtitle}</p>
+          <p className="mt-4 max-w-[32rem] text-base lg:text-[1.0625rem] leading-relaxed text-ink-sub">{p.subtitle}</p>
         </div>
         <Link href="/browse" className="inline-flex items-center gap-2 py-2 shrink-0 text-[0.9375rem] font-medium text-brand underline-offset-4 hover:underline">
           {total ? p.viewAllCount.replace('{n}', String(total)) : p.directory} <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
@@ -188,6 +188,9 @@ export default function TopRated({ pros, total, loading }: { pros: any[]; total:
                 {p.directory} <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
               </Link>
             </div>
+            {/* Required while the profiles are invented: visitors would
+                otherwise take the ratings and reviews as real. */}
+            {examples && <p className="mt-5 text-sm text-ink-sub">{p.exampleNote}</p>}
           </div>
         </div>
       )}

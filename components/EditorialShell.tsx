@@ -116,7 +116,7 @@ export default function EditorialShell({ children }: { children: React.ReactNode
   return (
     // overflow-x-clip, not hidden: hidden would make this the scroll container
     // and stop the header from sticking.
-    <div className={cn(bodyFont.className, 'editorial min-h-screen bg-canvas overflow-x-clip pb-nav md:pb-0')}>
+    <div className={cn(bodyFont.className, 'desktop-compact editorial min-h-screen bg-canvas overflow-x-clip pb-nav md:pb-0')}>
       <TopBar />
       <main>{children}</main>
       <ClosingBand />

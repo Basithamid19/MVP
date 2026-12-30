@@ -187,6 +187,27 @@
 }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   Desktop scale — homepage and Find a pro render at 87.5% from lg up. Layout is
+   in rem, so shrinking the root scales everything together; a percentage keeps
+   the visitor's own browser font size in play. Small text shrinks less.
+   ───────────────────────────────────────────────────────────────────────────── */
+@media (min-width: 64rem) {
+  html:has(.desktop-compact) {
+    font-size: 87.5%;
+    --text-sm:  0.9rem;
+    --text-xs:  0.84rem;
+    --text-2xs: 0.8rem;
+  }
+}
+
+/* Laptop-height windows: drop secondary copy so the whole service grid shows. */
+@media (min-width: 64rem) and (max-height: 54rem) {
+  .desktop-compact .short-screen-hide {
+    display: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    Utilities — project-specific helpers (v4 @utility form so they compose
    with variants like sm: and hover:)
    ───────────────────────────────────────────────────────────────────────────── */

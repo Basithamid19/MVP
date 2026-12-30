@@ -5,7 +5,6 @@ import Link from 'next/link';
 import MobileNav from '@/components/MobileNav';
 import HomeHero from '@/components/HomeHero';
 import HowItWorks from '@/components/HowItWorks';
-import SampleNotice from '@/components/SampleNotice';
 import ServiceGrid from '@/components/ServiceGrid';
 import TopRated from '@/components/TopRated';
 import TrustPanel from '@/components/TrustPanel';
@@ -61,14 +60,14 @@ export default function LandingPage({
   totalPros = null,
   reviews = [],
   ratingStat = null,
-  sample = false,
+  examplePros = false,
 }: {
   initialTopPros?: any[];
   totalPros?:      number | null;
   reviews?:        HomeReview[];
   ratingStat?:     HomeRatingStat | null;
-  /** The pros are invented (preview deployments only, lib/sample-pros.ts). */
-  sample?:         boolean;
+  /** The pros are example profiles (lib/sample-pros.ts). */
+  examplePros?:    boolean;
 }) {
   const { data: session, status: sessionStatus } = useSession();
   const t = useTranslation();
@@ -107,7 +106,7 @@ export default function LandingPage({
   const heroFaces = reviews.slice(0, 3).map(r => ({ name: r.name }));
 
   return (
-    <div className="min-h-screen bg-card pb-nav md:pb-0 overflow-x-hidden w-full">
+    <div className="desktop-compact min-h-screen bg-card pb-nav md:pb-0 overflow-x-hidden w-full">
 
       {/* ── Nav ── */}
       <nav className="border-b border-transparent md:border-border-dim sticky top-0 bg-canvas/90 md:bg-card/90 backdrop-blur-md z-50 w-full">
@@ -243,8 +242,7 @@ export default function LandingPage({
       {/* ── 4. Top-rated pros ── in the Find a pro page's palette, but on this
           page's canvas so there is no seam with the sections around it. */}
       <div className={cn(bodyFont.className, 'editorial bg-canvas pt-10 lg:pt-20')} style={{ '--color-canvas': '#f7f6f3' } as React.CSSProperties}>
-        {sample && <SampleNotice />}
-        <TopRated pros={topPros} total={totalPros} loading={prosLoading} />
+        <TopRated pros={topPros} total={totalPros} loading={prosLoading} examples={examplePros} />
       </div>
 
       {/* ── 5. Testimonials ──

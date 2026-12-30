@@ -52,7 +52,7 @@ export function toProView(p: any, t: Dictionary): ProView {
     name: rawName.charAt(0).toUpperCase() + rawName.slice(1),
     image: p.user?.image ?? null,
     verified: !!p.isVerified,
-    trade: (key && t.categories[key]) || cat?.name || t.providerProfile.professionalFallback,
+    trade: (p.isSample && cat?.slug === 'plumber' && t.serviceCards.plumbing.title) || (key && t.categories[key]) || cat?.name || t.providerProfile.professionalFallback,
     area: (p.serviceArea ?? '').split(',')[0].trim() || 'Vilnius',
     bio: (p.bio ?? '').trim() || null,
     specialty: services.length ? services.slice(0, 2).join(' & ') : null,
@@ -70,6 +70,6 @@ export function toProView(p: any, t: Dictionary): ProView {
     quote: p.quote ?? null,
     // Sample pros (lib/sample-pros.ts) have no profile to open.
     profileHref: p.isSample ? '/browse' : `/providers/${p.id}`,
-    requestHref: p.isSample ? '/requests/new' : `/requests/new?providerId=${p.id}${slugs ? `&providerCategories=${slugs}` : ''}`,
+    requestHref: p.isSample ? `/requests/new?category=${slugs}` : `/requests/new?providerId=${p.id}${slugs ? `&providerCategories=${slugs}` : ''}`,
   };
 }
