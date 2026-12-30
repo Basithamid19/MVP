@@ -134,6 +134,7 @@ export interface Dictionary {
     respondsMinutes: string;
     showing: string;
     exampleNote: string;
+    mapNote: string;
   };
 
   closing: {

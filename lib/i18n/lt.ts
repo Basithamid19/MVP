@@ -127,6 +127,7 @@ export const lt: Dictionary = {
     respondsMinutes: '~{n} min.',
     showing: 'Rodomi {shown} iš {total} patvirtintų specialistų Vilniuje',
     exampleNote: 'Profilių pavyzdžiai: rodomi žmonės, įvertinimai, kainos ir atsiliepimai yra iliustraciniai.',
+    mapNote: 'Žemėlapis yra piešinys, jis nerodo tikros žmonių buvimo vietos.',
   },
 
   closing: {

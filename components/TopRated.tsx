@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight, Clock, Star, X } from 'lucide-react';
+import ProMap from '@/components/ProMap';
 import { ProPortrait, SerifHeading, VerifiedMark } from '@/components/editorial';
 import { serifForText } from '@/lib/home-fonts';
 import { useTranslation } from '@/lib/i18n';
@@ -118,82 +119,85 @@ export default function TopRated({ pros, total, loading, examples = false }: { p
   };
 
   return (
-    <section id="top-rated" className="scroll-mt-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 lg:pb-28">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-x-12 gap-y-4">
-        <div>
-          <p className="mb-1.5 text-[0.9375rem] font-medium text-brand">{p.label}</p>
-          <SerifHeading title={p.title} accent={p.accent} className="lg:text-[3.3125rem]" accentClassName="font-normal" />
-          <p className="mt-4 max-w-[32rem] text-base lg:text-[1.0625rem] leading-relaxed text-ink-sub">{p.subtitle}</p>
+    <section id="top-rated" className="relative isolate scroll-mt-16">
+      {active && <ProMap pros={views} active={views.indexOf(active)} />}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 lg:pb-28">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-x-12 gap-y-4">
+          <div>
+            <p className="mb-1.5 text-[0.9375rem] font-medium text-brand">{p.label}</p>
+            <SerifHeading title={p.title} accent={p.accent} className="lg:text-[3.3125rem]" accentClassName="font-normal" />
+            <p className="mt-4 max-w-[32rem] text-base lg:text-[1.0625rem] leading-relaxed text-ink-sub">{p.subtitle}</p>
+          </div>
+          <Link href="/browse" className="inline-flex items-center gap-2 py-2 lg:pl-3 lg:bg-canvas shrink-0 text-[0.9375rem] font-medium text-brand underline-offset-4 hover:underline">
+            {total ? p.viewAllCount.replace('{n}', String(total)) : p.directory} <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+          </Link>
         </div>
-        <Link href="/browse" className="inline-flex items-center gap-2 py-2 shrink-0 text-[0.9375rem] font-medium text-brand underline-offset-4 hover:underline">
-          {total ? p.viewAllCount.replace('{n}', String(total)) : p.directory} <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-        </Link>
+
+        {!active ? (
+          <div className="mt-12 h-[26rem] rounded-panel bg-surface-alt animate-pulse" />
+        ) : (
+          <div className="mt-8 lg:mt-[3.75rem] grid lg:grid-cols-12 gap-x-12 gap-y-8 items-start">
+            <div aria-live="polite" className="hidden lg:flex lg:col-span-5 min-h-[30rem] flex-col p-8 xl:p-9 rounded-panel bg-card border border-border shadow-[0_1.25rem_2.5rem_-1.25rem_rgb(21_32_28/0.14)]">
+              <ProDetail pro={active} />
+            </div>
+
+            <div className="lg:col-span-7 min-w-0">
+              <div className="hidden lg:flex justify-between gap-6 pb-[0.875rem] text-sm text-ink-dim">
+                <p>{p.hint}</p>
+                <p>{p.columns}</p>
+              </div>
+              <ul className="border-t border-border">
+                {views.map((v, i) => {
+                  const on = v.id === active.id;
+                  const about = [v.trade, v.area, v.specialty ?? v.bio].filter(Boolean).join(' · ');
+                  return (
+                    <li key={v.id} className={cn('flex items-center gap-4 lg:gap-5', i < views.length - 1 && 'border-b border-border', on && 'lg:bg-card/70 lg:rounded-card lg:border-transparent lg:-mx-[1.125rem] lg:px-[1.125rem]')}>
+                      <button type="button" aria-pressed={on} onClick={() => select(v.id)} className="group flex-1 min-w-0 flex items-center gap-[1.125rem] py-[1.375rem] text-left">
+                        <ProPortrait name={v.name} src={v.image} className="w-[3.25rem] h-[3.25rem]" />
+                        <span className="flex-1 min-w-0">
+                          <span className={cn('flex items-center gap-1.5 text-[1.09375rem] font-medium leading-snug', on ? 'text-ink lg:text-brand' : 'text-ink group-hover:text-brand')}>
+                            <span className="truncate">{v.name}</span>
+                            {v.verified && <VerifiedMark />}
+                          </span>
+                          <span className="block mt-0.5 truncate text-[0.9375rem] text-ink-sub">{about}</span>
+                          <span className="sm:hidden flex flex-wrap items-center gap-x-3 mt-1 text-sm tabular-nums text-ink">
+                            {v.rating && <span className="flex items-center gap-1"><Star className="w-3.5 h-3.5 text-brand fill-brand" />{v.rating}</span>}
+                            <span>{v.jobs}</span>
+                            {v.rate && <span>{v.rate}</span>}
+                          </span>
+                        </span>
+                        <span className="hidden sm:flex shrink-0 items-center gap-[1.125rem] text-[0.9375rem] tabular-nums">
+                          {v.response && <span className="hidden xl:flex items-center gap-1.5 text-ink-sub"><Clock aria-hidden="true" className="w-4 h-4 text-ink-dim" strokeWidth={1.75} />{v.response}</span>}
+                          {v.rating && <span className="flex items-center gap-1 font-medium text-ink"><Star className="w-4 h-4 text-brand fill-brand" />{v.rating}</span>}
+                          <span className="text-ink-dim">{v.jobs}</span>
+                          {v.rate && <span className="font-medium text-ink">{v.rate}</span>}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDrawerId(v.id)}
+                        aria-label={p.preview.replace('{name}', v.name)}
+                        className="relative shrink-0 w-11 h-11 lg:w-[2.1875rem] lg:h-[2.1875rem] rounded-full border border-border flex items-center justify-center text-ink hover:border-brand hover:bg-brand hover:text-white transition-colors duration-150"
+                      >
+                        <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="hidden lg:flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mt-9 text-[0.9375rem]">
+                <p className="text-ink-sub">{total ? p.showing.replace('{shown}', String(views.length)).replace('{total}', String(total)) : null}</p>
+                <Link href="/browse" className="inline-flex items-center gap-1.5 font-medium text-brand underline-offset-4 hover:underline">
+                  {p.directory} <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
+                </Link>
+              </div>
+              {/* Both required: visitors would otherwise take invented ratings
+                  as real, and the map for live tracking. */}
+              <p className="mt-5 text-sm text-ink-sub">{examples && `${p.exampleNote} `}{p.mapNote}</p>
+            </div>
+          </div>
+        )}
       </div>
-
-      {!active ? (
-        <div className="mt-12 h-[26rem] rounded-panel bg-surface-alt animate-pulse" />
-      ) : (
-        <div className="mt-8 lg:mt-[3.75rem] grid lg:grid-cols-12 gap-x-12 gap-y-8 items-start">
-          <div aria-live="polite" className="hidden lg:flex lg:col-span-5 min-h-[30rem] flex-col p-8 xl:p-9 rounded-panel bg-card border border-border shadow-[0_1.25rem_2.5rem_-1.25rem_rgb(21_32_28/0.14)]">
-            <ProDetail pro={active} />
-          </div>
-
-          <div className="lg:col-span-7 min-w-0">
-            <div className="hidden lg:flex justify-between gap-6 pb-[0.875rem] text-sm text-ink-dim">
-              <p>{p.hint}</p>
-              <p>{p.columns}</p>
-            </div>
-            <ul className="border-t border-border">
-              {views.map((v, i) => {
-                const on = v.id === active.id;
-                const about = [v.trade, v.area, v.specialty ?? v.bio].filter(Boolean).join(' · ');
-                return (
-                  <li key={v.id} className={cn('flex items-center gap-4 lg:gap-5', i < views.length - 1 && 'border-b border-border', on && 'lg:bg-card/70 lg:rounded-card lg:border-transparent lg:-mx-[1.125rem] lg:px-[1.125rem]')}>
-                    <button type="button" aria-pressed={on} onClick={() => select(v.id)} className="group flex-1 min-w-0 flex items-center gap-[1.125rem] py-[1.375rem] text-left">
-                      <ProPortrait name={v.name} src={v.image} className="w-[3.25rem] h-[3.25rem]" />
-                      <span className="flex-1 min-w-0">
-                        <span className={cn('flex items-center gap-1.5 text-[1.09375rem] font-medium leading-snug', on ? 'text-ink lg:text-brand' : 'text-ink group-hover:text-brand')}>
-                          <span className="truncate">{v.name}</span>
-                          {v.verified && <VerifiedMark />}
-                        </span>
-                        <span className="block mt-0.5 truncate text-[0.9375rem] text-ink-sub">{about}</span>
-                        <span className="sm:hidden flex flex-wrap items-center gap-x-3 mt-1 text-sm tabular-nums text-ink">
-                          {v.rating && <span className="flex items-center gap-1"><Star className="w-3.5 h-3.5 text-brand fill-brand" />{v.rating}</span>}
-                          <span>{v.jobs}</span>
-                          {v.rate && <span>{v.rate}</span>}
-                        </span>
-                      </span>
-                      <span className="hidden sm:flex shrink-0 items-center gap-[1.125rem] text-[0.9375rem] tabular-nums">
-                        {v.response && <span className="hidden xl:flex items-center gap-1.5 text-ink-sub"><Clock aria-hidden="true" className="w-4 h-4 text-ink-dim" strokeWidth={1.75} />{v.response}</span>}
-                        {v.rating && <span className="flex items-center gap-1 font-medium text-ink"><Star className="w-4 h-4 text-brand fill-brand" />{v.rating}</span>}
-                        <span className="text-ink-dim">{v.jobs}</span>
-                        {v.rate && <span className="font-medium text-ink">{v.rate}</span>}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDrawerId(v.id)}
-                      aria-label={p.preview.replace('{name}', v.name)}
-                      className="relative shrink-0 w-11 h-11 lg:w-[2.1875rem] lg:h-[2.1875rem] rounded-full border border-border flex items-center justify-center text-ink hover:border-brand hover:bg-brand hover:text-white transition-colors duration-150"
-                    >
-                      <ArrowUpRight className="w-3.5 h-3.5" strokeWidth={1.75} />
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="hidden lg:flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mt-9 text-[0.9375rem]">
-              <p className="text-ink-sub">{total ? p.showing.replace('{shown}', String(views.length)).replace('{total}', String(total)) : null}</p>
-              <Link href="/browse" className="inline-flex items-center gap-1.5 font-medium text-brand underline-offset-4 hover:underline">
-                {p.directory} <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
-              </Link>
-            </div>
-            {/* Required while the profiles are invented: visitors would
-                otherwise take the ratings and reviews as real. */}
-            {examples && <p className="mt-5 text-sm text-ink-sub">{p.exampleNote}</p>}
-          </div>
-        </div>
-      )}
       <ProfileDrawer pro={views.find(v => v.id === drawerId) ?? null} onClose={() => setDrawerId(null)} />
     </section>
   );

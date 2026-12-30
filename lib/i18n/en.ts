@@ -127,6 +127,7 @@ export const en: Dictionary = {
     respondsMinutes: '~{n} min',
     showing: 'Showing {shown} of {total} verified specialists across Vilnius',
     exampleNote: 'Example profiles: the people, ratings, prices and reviews shown are illustrative.',
+    mapNote: 'The map is a drawing, not anyone’s real location.',
   },
 
   closing: {
