@@ -239,7 +239,7 @@ const AT_DOOR  = 1.8;   // seconds spent there before walking back
 /** Homepage: the chosen pro walks to a door, its light comes on, they return.
  *  `people` and `chosen` are read on every frame, so choosing someone else
  *  changes who walks without redrawing the streets. `linkOnMap` keeps the
- *  portraits clear of the "View all" link at the lower middle. */
+ *  portraits clear of the "View all" link at the lower right. */
 export function createProMap(w: number, h: number, people: () => MapPerson[], chosen: () => number, linkOnMap = false): MapDrawing {
   const rand  = seeded(31);
   const small = w < SMALL;
@@ -250,7 +250,8 @@ export function createProMap(w: number, h: number, people: () => MapPerson[], ch
   const room = size * 1.3;
   const inside = corners.map(({ x, y, next }) =>
     next.length > 0 && x > room && x < w - room && y > h * 0.12 + room && y < h * 0.82 - room
-      && (!linkOnMap || y < h * 0.58 || x < w * 0.34 || x > w * 0.84));
+      && (!linkOnMap || y < h * 0.58 || x < w * 0.7));
+  const onMap = corners.map(({ x, y }) => x > size && x < w - size && y > size && y < h - size);
   const apart = (a: Corner, b: Corner) => Math.hypot(a.x - b.x, a.y - b.y) > size * 2.5;
 
   const homes: number[] = [];
@@ -266,14 +267,14 @@ export function createProMap(w: number, h: number, people: () => MapPerson[], ch
 
   // Faded streets on the left are no place for a door.
   const doors = corners.flatMap((corner, i) =>
-    (inside[i] && (small || corner.x > w * 0.24) && homes.every(k => apart(corners[k], corner)) ? [i] : []));
+    (inside[i] && (!linkOnMap || corner.x > w * 0.2) && homes.every(k => apart(corners[k], corner)) ? [i] : []));
 
   const planWalk = (who: number): Walk | null => {
     if (homes[who] === undefined || !doors.length) return null;
     for (let attempt = 0; attempt < 80; attempt++) {
       // Some corners are boxed in: after a while, let the way there leave the
       // clear area, though both ends stay inside it.
-      const open = attempt < 50 ? (i: number) => inside[i] : undefined;
+      const open = (i: number) => inside[i] || (attempt >= 50 && onMap[i]);
       const walk = shortestWalk(corners, homes[who], doors[Math.floor(rand() * doors.length)], open);
       if (walk && walk.path.length > 2 && walk.path.length < 9) return walk;
     }
@@ -320,7 +321,8 @@ export function createProMap(w: number, h: number, people: () => MapPerson[], ch
   return {
     drawStreets(c) {
       drawRiver(c, w, h, small, y => w * (small ? 0.6 : 0.52) + Math.sin(y * 0.012 + 1) * w * 0.07, 0.7);
-      drawRoads(c, streets, x => (small ? 1 : smooth(0.02, 0.3, x / w)) * 1.15);
+      // Beside the heading the map fades out at both ends.
+      drawRoads(c, streets, x => (linkOnMap ? smooth(0.1, 0.36, x / w) * (1 - smooth(0.9, 1, x / w)) : 1) * 1.15);
     },
 
     drawVisits(c, t) {
@@ -362,8 +364,9 @@ export function createProMap(w: number, h: number, people: () => MapPerson[], ch
       });
       if (!all[who] || homes[who] === undefined) return;
       const at = walk ? pointAt(walk, walked) : corners[homes[who]];
-      // Step back from the door so the portrait never covers its light.
-      const aside = walk ? smooth(walk.length - size * 3, walk.length, walked) * size * 1.9 : 0;
+      // Stand beside the door, never over its light or off the map's edge.
+      const side = walk && walk.path[walk.path.length - 1].x < size * 4 ? -1 : 1;
+      const aside = walk ? side * smooth(walk.length - size * 3, walk.length, walked) * size * 1.9 : 0;
       drawPortrait(c, all[who], at.x - aside, at.y, true);
     },
   };

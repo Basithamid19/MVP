@@ -7,16 +7,15 @@ import { useLocale, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
 /* One data row drives every breakpoint: plain photo tiles in two columns on
- * phones, white cards from md, and from lg a wide pair over four small ones.
- * Photos keep their own shape at lg (plumbing is 16:9, the rest 4:3), so the
- * grid narrows with the window height instead of cropping them. Photos live at
+ * phones, white cards from md, and from lg an equal pair over four small ones.
+ * The pair shares 14:9, halfway between their own shapes (16:9 and 4:3), so
+ * each loses little; the grid narrows with the window height instead of
+ * cropping further. Photos live at
  * /images/services/<cardKey>.jpg; copy comes from t.serviceCards; priceFrom is
  * in EUR. Classes are written out in full because Tailwind scans source text. */
 const SERVICES = [
-  { slug: 'plumber',            cardKey: 'plumbing',   priceFrom: 40, span: 'lg:col-span-7 lg:row-span-2 lg:grid lg:grid-rows-subgrid lg:gap-0', photo: 'lg:aspect-[13/7]',       large: true  },
-  // The pair shares its photo and text rows (subgrid): plumbing sets the photo
-  // height and cleaning fills it, even when a description wraps.
-  { slug: 'cleaning',           cardKey: 'cleaning',   priceFrom: 30, span: 'lg:col-span-5 lg:row-span-2 lg:grid lg:grid-rows-subgrid lg:gap-0', photo: 'lg:aspect-auto', large: true  },
+  { slug: 'plumber',            cardKey: 'plumbing',   priceFrom: 40, span: 'lg:col-span-6', photo: 'lg:aspect-[14/9]',       large: true  },
+  { slug: 'cleaning',           cardKey: 'cleaning',   priceFrom: 30, span: 'lg:col-span-6', photo: 'lg:aspect-[14/9]', large: true  },
   { slug: 'electrician',        cardKey: 'electrical', priceFrom: 45, span: 'lg:col-span-3', photo: '',                       large: false },
   { slug: 'handyman',           cardKey: 'repairs',    priceFrom: 35, span: 'lg:col-span-3', photo: '',                       large: false },
   { slug: 'moving-help',        cardKey: 'logistics',  priceFrom: 50, span: 'lg:col-span-3', photo: '',                       large: false },

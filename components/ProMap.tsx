@@ -6,7 +6,9 @@ import type { ProView } from '@/lib/pro-view';
 import { createProMap, type MapPerson } from '@/lib/street-map';
 
 /** The top-rated pros' portraits on an invented street map; the active one
- *  walks to a door and back. Beside the heading from lg up, above it below. */
+ *  walks to a door and back. From lg up it sits beside the heading, exactly
+ *  as wide as the list under it (7 of 12 columns, 3rem gaps); below lg it is
+ *  above the heading. */
 export default function ProMap({ pros, active }: { pros: ProView[]; active: number }) {
   const peopleRef = useRef<MapPerson[]>([]);
   const activeRef = useRef(active);
@@ -34,12 +36,14 @@ export default function ProMap({ pros, active }: { pros: ProView[]; active: numb
   );
 
   return (
-    <MapCanvas
-      create={create}
-      stillAt={0}
-      repaintKey={`${active}-${loaded}-${faces}`}
-      className="block w-full h-[13rem] -mt-10 mb-2 lg:absolute lg:-top-20 lg:right-0 lg:m-0 lg:w-[56%] lg:h-[18.5rem] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_82%,transparent)]"
-      buttonClassName="-top-10 right-2 lg:-top-20 lg:right-4"
-    />
+    <div className="relative -mt-10 mb-2 lg:absolute lg:inset-x-0 lg:-top-20 lg:m-0 lg:mx-auto lg:max-w-7xl lg:px-8 pointer-events-none">
+      <MapCanvas
+        create={create}
+        stillAt={0}
+        repaintKey={`${active}-${loaded}-${faces}`}
+        className="relative block w-full h-[13rem] lg:ml-auto lg:w-[calc(58.333%-1.25rem)] lg:h-[18.5rem] [mask-image:linear-gradient(to_bottom,transparent,black_12%,black_82%,transparent)]"
+        buttonClassName="pointer-events-auto top-0 right-2 lg:right-8"
+      />
+    </div>
   );
 }
