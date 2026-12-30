@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 import { ArrowUpRight, ChevronDown, Search, Star } from 'lucide-react';
 import EditorialShell from '@/components/EditorialShell';
 import SampleNotice from '@/components/SampleNotice';
+import Streets from '@/components/Streets';
 import { ProPortrait, SerifHeading, VerifiedMark } from '@/components/editorial';
 import { useTranslation } from '@/lib/i18n';
 import type { Dictionary } from '@/lib/i18n';
@@ -100,25 +101,28 @@ function BrowseContent({ initialProviders, sample }: { initialProviders: any[]; 
 
   return (
     <EditorialShell>
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-20 pb-20 lg:pb-28">
-        <div className="md:text-center">
+      <section className="relative isolate overflow-hidden">
+        <Streets />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-20 pb-8 md:pb-14">
           <SerifHeading as="h1" title={t.browse.title} accent={t.browse.accent} className="text-[2.75rem] lg:text-[4rem]" />
           <p className="mt-3 md:mt-4 text-base md:text-lg text-ink-sub">{t.browse.subtitle}</p>
+
+          <label className="flex items-center gap-3 max-w-[37rem] mt-7 md:mt-9 h-14 md:h-16 px-6 rounded-full bg-card border border-border focus-within:border-brand transition-colors duration-150">
+            <Search className="w-5 h-5 shrink-0 text-ink-sub" strokeWidth={1.75} />
+            <input
+              type="search"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder={t.browse.searchPlaceholder}
+              aria-label={t.browse.searchPlaceholder}
+              className="flex-1 min-w-0 bg-transparent outline-none text-base md:text-lg text-ink placeholder:text-ink-sub"
+            />
+          </label>
         </div>
+      </section>
 
-        <label className="flex items-center gap-3 max-w-[37rem] md:mx-auto mt-7 md:mt-9 h-14 md:h-16 px-6 rounded-full bg-card border border-border focus-within:border-brand transition-colors duration-150">
-          <Search className="w-5 h-5 shrink-0 text-ink-sub" strokeWidth={1.75} />
-          <input
-            type="search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            placeholder={t.browse.searchPlaceholder}
-            aria-label={t.browse.searchPlaceholder}
-            className="flex-1 min-w-0 bg-transparent outline-none text-base md:text-lg text-ink placeholder:text-ink-sub"
-          />
-        </label>
-
-        <div className="mt-8 md:mt-14 flex flex-col-reverse lg:flex-row lg:items-end justify-between gap-x-8 lg:border-b border-border">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-20 lg:pb-28">
+        <div className="flex flex-col-reverse lg:flex-row lg:items-end justify-between gap-x-8 lg:border-b border-border">
           <div role="group" aria-label={t.browse.categoriesLabel} className="flex gap-6 lg:gap-7 overflow-x-auto scrollbar-none border-b lg:border-b-0 border-border -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
             {categoryOptions(t).map(({ label, value }) => (
               <button
